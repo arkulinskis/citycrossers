@@ -3,7 +3,7 @@ import anvil.js
 from anvil.js import window
 
 from ._anvil_designer import ShellTemplate
-from ... import auth, avatar, router, state
+from ... import auth, avatar, router, state, support
 
 
 class Shell(ShellTemplate):
@@ -38,6 +38,7 @@ class Shell(ShellTemplate):
             link.classes["active"] = key == self._nav
             state.set_attr(link, "aria-current", "page" if key == self._nav else None)
         self.menu_admin.visible = bool(me and me.get("is_admin"))
+        self.support_part.visible = bool(me) and support.on()   # optional supporter link, hidden until Stripe is set up
         d = self.dom_nodes
         if me:
             avatar.paint(d["me_av"], me, 40)
@@ -50,6 +51,9 @@ class Shell(ShellTemplate):
         state.text(d["badge"], n if n < 100 else "99+")
         state.show(d["badge"], bool(n))
         self.poll_timer.interval = 60 if me else 0
+
+    def support_click(self, event):
+        support.choose(role=("cc-btn",))
 
     # ---- notifications count
     @handle("poll_timer", "tick")

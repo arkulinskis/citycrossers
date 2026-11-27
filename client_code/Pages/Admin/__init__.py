@@ -33,6 +33,11 @@ class Admin(AdminTemplate):
         self.d_until.date = datetime.date.today() + datetime.timedelta(days=60)
         self.load()
 
+    @handle("items_button", "click")
+    def items_button_click(self, **event_args):
+        from ...Dialogs.ItemSales import ItemSales
+        alert(ItemSales(), buttons=[], role="app-dialog", large=True)
+
     def load(self):
         d = state.call('admin_overview')
         if d is state.FAIL:

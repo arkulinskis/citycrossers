@@ -93,6 +93,7 @@ Visitors on `#walk/<id>` get Pages/WalkPublic (the public walk page); members ge
 - **New server function:** in the matching api_* module; `current_user()` first, membership/host checks via `membership()`; return serial.py dicts; add a test.
 - **Points for a new action:** `common.award(user, amount, reason)` and mention it on the Perks page (static list in Pages/Perks).
 - **New notification:** `common.notify(user, kind, message, link=..., email_subject=...)`; its icon in Items/NotifRow.
+- **Supporter payments** (kit `item`, off until App Secret `stripe_secret_key`): products in server_code/items_config.py (`"kind": "support"`), the link via `support.on()` / `support.choose()` (client_code/support.py). Never lock anything with them; shared kit files are edited only in APP_MAKER/template-forms.
 
 ## Gotchas
 

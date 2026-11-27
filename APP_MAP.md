@@ -39,6 +39,7 @@ around them with an offset instead of whole files.
 - Buttons: Anvil Buttons with roles `cc-btn` + modifiers; app.css widens each old `.cc-btn.x` rule to `.anvil-role-cc-btn.anvil-role-x > button` (built by script from the classic theme.css). Chips/tabs/options/stars are native buttons in Items/Chip, Items/Option, Components/Stars.
 - Admin tables are CSS-grid rows (`.cc-thead`/`.cc-trow` + `.ad-*` columns) that scroll sideways in `.cc-table-wrap` on phones.
 - Server modules got type annotations only (`fields: dict = ...`) so `anvil validate` passes; seo_routes/legal_server are kit files.
+- **Supporter payments** (kit `item`, off until App Secret `stripe_secret_key`): `client_code/support.py` (`support.on()` shows the link, `support.choose()` the $5 / $15 choice, `support.is_supporter()` the thank-you line); products in `server_code/items_config.py`; shared kit `Items.py` / `items.py` / Dialogs ItemOffer + ItemSales. Never gate anything with it. A new product = one PRODUCTS entry with `"kind": "support"`.
 <!-- /NOTES -->
 
 ## Pages (`client_code/router.py`)
