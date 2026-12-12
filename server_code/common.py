@@ -98,7 +98,8 @@ def set_col(row, name, value):
   try:
     row[name] = value
     return True
-  except Exception:
+  except Exception as e:  # column not created yet (Schema Mismatch), or a real write error: keep it traceable
+    print("set_col %s failed: %r" % (name, e))
     return False
 
 

@@ -232,7 +232,7 @@ def save_entry(data):
   try:
     km = round(float(km), 1) if km not in (None, '') else None
   except (TypeError, ValueError):
-    km = None
+    raise Exception("Kilometres should be a number, like 12.5.")
   fields: dict = dict(title=title[:120] or 'Untitled moment', body=body[:6000], mood=(data.get('mood') or '🙂')[:4],
                 is_public=bool(data.get('is_public')), entry_date=data.get('entry_date') or date.today(), km=km)
   if 'photo' in data:

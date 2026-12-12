@@ -55,7 +55,7 @@ def admin_save_deal(data):
   try:
     pct = int(data.get('percent')) if data.get('percent') not in (None, '') else None
   except (TypeError, ValueError):
-    pct = None
+    raise Exception("Percent should be a whole number between 1 and 100.")
   if pct is not None and not (1 <= pct <= 100):
     raise Exception("Percent should be between 1 and 100.")
   fields: dict = dict(place=place, title=title[:80], description=(data.get('description') or '').strip()[:500],

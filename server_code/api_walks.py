@@ -170,7 +170,7 @@ def _email_hash(email):
 def _invite_table():
   try:
     return app_tables.email_invites
-  except Exception:
+  except AttributeError:  # optional table not created yet
     return None
 
 
@@ -179,8 +179,8 @@ def _invites_sent_today(u):
   if t is not None:
     try:
       return len(t.search(inviter=u, created=q.greater_than(since)))
-    except Exception:
-      pass
+    except Exception as e:
+      print("email_invites count failed: %r" % (e,))
   cut = time.time() - 86400
   return len([x for x in (anvil.server.session.get('cc_email_invites') or []) if x > cut])
 
@@ -194,7 +194,8 @@ def _skip_email(w, h):
     if len(t.search(walk=w, to_hash=h)):
       return True
     return len(t.search(to_hash=h, created=q.greater_than(now() - timedelta(hours=24)))) >= EMAILS_PER_ADDRESS_PER_DAY
-  except Exception:
+  except Exception as e:
+    print("email_invites skip check failed: %r" % (e,))
     return False
 
 
@@ -204,8 +205,8 @@ def _log_invite(u, w, h):
     if t is not None:
       t.add_row(inviter=u, walk=w, to_hash=h, created=now())
       return
-  except Exception:
-    pass
+  except Exception as e:
+    print("email_invites log failed: %r" % (e,))
   sent = [x for x in (anvil.server.session.get('cc_email_invites') or []) if x > time.time() - 86400]
   anvil.server.session['cc_email_invites'] = sent + [time.time()]
 
@@ -218,7 +219,8 @@ def _claim_email_invite(w, u):
     return False
   try:
     rows = list(t.search(walk=w, to_hash=_email_hash(u['email'])))
-  except Exception:
+  except Exception as e:
+    print("email_invites claim failed: %r" % (e,))
     return False
   if not rows:
     return False
