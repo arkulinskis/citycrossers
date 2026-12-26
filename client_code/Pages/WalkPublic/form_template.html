@@ -29,7 +29,7 @@
           <div class="cc-walk-hero cc-fade-in" anvil:dom-node="hero">
             <span class="emo" anvil:dom-node="emo" aria-hidden="true"></span>
             <div class="cc-pills cc-hero-pills">
-              <span class="cc-pill" anvil:dom-node="p_vibe"></span><span class="cc-pill sky">🌍 Public walk</span>
+              <span class="cc-pill" anvil:dom-node="p_vibe"></span><span class="cc-pill sky" anvil:dom-node="p_kind">🌍 Public walk</span>
               <span class="cc-pill dark" anvil:dom-node="p_series"></span><span class="cc-pill dark" anvil:dom-node="p_status"></span>
             </div>
             <h1 anvil:dom-node="title"></h1>
@@ -40,6 +40,9 @@
             </div>
             <p class="wp-tz small">Times are shown in your time zone.</p>
           </div>
+
+          <div class="ccw-call" anvil:name="call_box" role="status"><span class="e" anvil:dom-node="call_e" aria-hidden="true"></span>
+            <div><b anvil:dom-node="call_title"></b><p class="cc-m0" anvil:dom-node="call_note"></p></div></div>
 
           <div class="cc-actionbar wp-joinbar">
             <div class="wp-spots">
@@ -72,6 +75,10 @@
             </div>
 
             <div class="cc-stack">
+              <div class="cc-card">
+                <h2 class="cc-card-h">What to expect</h2>
+                <anvil-component type="CityCrossers.Components.PromiseView" name="promise"></anvil-component>
+              </div>
               <div class="cc-card" anvil:name="host_card">
                 <div class="small muted cc-hosted-by">Hosted by</div>
                 <anvil-component type="CityCrossers.Components.Person" name="host"></anvil-component>
@@ -83,7 +90,7 @@
                 <h2 class="cc-card-h">🥐 How CityCrossers walks work</h2>
                 <ul class="cc-safety-list small">
                   <li><span class="i" aria-hidden="true">🛟</span><span>Public walks are groups of 3 or more, everyone takes a short safety pledge, and hosts approve who joins.</span></li>
-                  <li><span class="i" aria-hidden="true">☕</span><span>A break at least every 5 km. The group regroups at every stop, so nobody gets left behind.</span></li>
+                  <li><span class="i" aria-hidden="true">☕</span><span>The host states breaks, stairs and toilets before you join, and you can join or leave partway.</span></li>
                   <li><span class="i" aria-hidden="true">💬</span><span>Shy? Every stop comes with an easy conversation topic, like the ones on this route.</span></li>
                   <li><span class="i" aria-hidden="true">💸</span><span>Free. You pay only for your own snacks.</span></li>
                 </ul>

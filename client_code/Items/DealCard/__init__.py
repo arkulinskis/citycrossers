@@ -24,7 +24,8 @@ class DealCard(DealCardTemplate):
         state.text(d["tag"], ui.deal_tag(deal))
         state.text(d["place"], "%s %s" % (ui.emoji(place.get("kind")), place.get("name", "")) if place.get("name") else "")
         state.text(d["title"], deal.get("title"))
-        state.text(d["desc"], deal.get("description"))
+        perk = ui.group_perk([deal])
+        state.text(d["desc"], "%s %s" % (deal.get("description") or "", perk) if perk else deal.get("description"))
         code = deal.get("code") if mode != "map" else None
         state.text(d["code"], code)
         state.show(d["code_row"], bool(code))

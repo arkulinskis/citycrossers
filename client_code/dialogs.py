@@ -9,6 +9,8 @@ dialog closed with: True/False, a dict, an id, or None when cancelled.
     report(user_id=None, walk_id=None, who='')
     invite(walk)                           invite connections or an email address to a walk
     place_details(place_id)                a place: deals, reviews, Review / Plan a walk from here
+    weather_call(walk, forecast)           go / move / cancel; the call made, or None
+    friend_card(walk) / recap(walk) / poster(city)   a picture to send or keep (Dialogs/Picture)
     info(title, ...)                       a message with an OK button (perk codes, share text, tips)
 """
 import anvil
@@ -86,6 +88,29 @@ def place_details(place_id):
     elif what == 'plan':
         from . import router
         router.go('plan/from/' + p['id'])
+
+
+def weather_call(walk, forecast=None):
+    from .Dialogs.WeatherCall import WeatherCall
+    return _open(WeatherCall(walk=walk, forecast=forecast), large=True)
+
+
+def friend_card(walk):
+    res = state.call('make_card', walk['id'])
+    if res is state.FAIL:
+        return
+    from .Dialogs.Picture import Picture
+    _open(Picture(kind='card', walk=walk, token=res['token']), large=True)
+
+
+def recap(walk):
+    from .Dialogs.Picture import Picture
+    _open(Picture(kind='recap', walk=walk), large=True)
+
+
+def poster(city):
+    from .Dialogs.Picture import Picture
+    _open(Picture(kind='city', city=city), large=True)
 
 
 def info(title, text='', emoji='', code='', button='OK', link=None, pre=''):

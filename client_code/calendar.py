@@ -68,6 +68,8 @@ def details(walk, url):
         walk.get('distance_km') or '?', walk.get('food_stops', 0), '' if walk.get('food_stops') == 1 else 's')]
     if route:
         lines.append('Route: ' + route)
+    if walk.get('wear'):
+        lines.append('Wear or bring: ' + walk['wear'])
     if walk.get('meeting_note'):
         lines.append('Meeting spot: ' + walk['meeting_note'])
     lines.append('Walk page: ' + url)
@@ -89,8 +91,11 @@ def ics_text(walk, url, now=None):
              'URL:' + url]
     if first and first.get('lat') is not None:
         lines.append('GEO:%.6f;%.6f' % (first['lat'], first['lng']))
-    lines += ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc('Walk tomorrow: ' + (walk.get('title') or '')),
-              'TRIGGER:-PT18H', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR']
+    hours = int(walk.get('remind_h') or 48)  # the host's "still in?" time (24, 48 or 72 hours before)
+    for h, text in ((hours, 'Still in? Open the walk page and tell the host: '), (18, 'Coming up: ')):
+        lines += ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc(text + (walk.get('title') or '')),
+                  'TRIGGER:-PT%dH' % h, 'END:VALARM']
+    lines += [ 'END:VEVENT', 'END:VCALENDAR']
     return '\r\n'.join(fold(x) for x in lines) + '\r\n'
 
 

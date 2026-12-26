@@ -96,6 +96,12 @@ class Admin(AdminTemplate):
         n = self.d['stats']['demo_rows']
         state.text(self.dom_nodes['demo_n'], '%d demo walker%s.' % (n, 's' if n != 1 else ''))
 
+    @handle('sales_button', 'click')
+    def sales_button_click(self, **event_args):
+        import anvil
+        from ...Dialogs.LifetimeSales import LifetimeSales
+        anvil.alert(LifetimeSales(), buttons=[], large=True, role='app-dialog')
+
     @handle('user_filter', 'change')
     def user_filter_change(self, **event_args):
         self.render_users()
@@ -108,6 +114,7 @@ class Admin(AdminTemplate):
         self.d_code.text = ''
         self.d_desc.text = ''
         self.d_pct.text = ''
+        self.d_partner.checked, self.d_perk.text, self.d_min.text = False, '', ''
         self.d_active.checked = True
         self.d_until.date = datetime.date.today() + datetime.timedelta(days=60)
 
@@ -125,6 +132,7 @@ class Admin(AdminTemplate):
             self.d_desc.text = d['description']
             self.d_pct.text = d.get('percent')
             self.d_code.text = d['code']
+            self.d_partner.checked, self.d_perk.text, self.d_min.text = bool(d.get('partner')), d.get('group_perk') or '', d.get('group_min')
             self.d_until.date = d.get('valid_until')
             self.d_active.checked = d['active']
             self.render()
@@ -139,7 +147,8 @@ class Admin(AdminTemplate):
     def save_deal_button_click(self, **event_args):
         data = {'id': self.editing_deal, 'place_id': self.d_place.selected_value, 'title': self.d_title.text,
                 'description': self.d_desc.text, 'percent': self.d_pct.text, 'code': self.d_code.text,
-                'valid_until': self.d_until.date, 'active': self.d_active.checked}
+                'valid_until': self.d_until.date, 'active': self.d_active.checked,
+                'is_partner': self.d_partner.checked, 'group_perk': self.d_perk.text, 'group_min': self.d_min.text}
         if state.call('admin_save_deal', data) is not state.FAIL:
             state.toast("Deal saved 🏷️")
             self.editing_deal = None
@@ -147,6 +156,7 @@ class Admin(AdminTemplate):
             self.d_desc.text = ''
             self.d_code.text = ''
             self.d_pct.text = ''
+            self.d_partner.checked, self.d_perk.text, self.d_min.text = False, '', ''
             self.load()
 
     # ------------------------------------------------------------ places, reports, members

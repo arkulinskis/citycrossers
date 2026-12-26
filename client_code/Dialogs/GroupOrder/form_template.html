@@ -1,0 +1,18 @@
+<div class="cc-dlg">
+  <h2 class="cc-modal-title" anvil:dom-node="title"></h2>
+  <p class="cc-modal-sub">One list for the counter. Nothing is ordered or paid in the app: the host reads it out, and everyone pays the café.</p>
+  <p class="ccw-perk" anvil:dom-node="perk"></p>
+  <div class="cc-row ccw-mine" anvil:name="mine_part">
+    <label class="cc-grow"><span class="cc-label">Yours</span><anvil-component type="TextBox" name="item_box" prop:placeholder="e.g. Oat flat white and a cardamom bun"></anvil-component></label>
+    <anvil-component type="Button" name="save_button" prop:text="Put it on the list" prop:role='["cc-btn"]'></anvil-component>
+  </div>
+  <p class="small muted" anvil:dom-node="count"></p>
+  <div class="ccw-ticket" anvil:name="ticket">
+    <anvil-component type="RepeatingPanel" name="tally_panel" prop:item_template="CityCrossers.Items.OrderLine"></anvil-component>
+    <details><summary>Who ordered what</summary><anvil-component type="RepeatingPanel" name="lines_panel" prop:item_template="CityCrossers.Items.OrderLine"></anvil-component></details>
+  </div>
+  <div class="cc-row end dlg-acts">
+    <anvil-component type="Button" name="copy_button" prop:text="Copy the list" prop:role='["cc-btn", "ghost"]'></anvil-component>
+    <anvil-component type="Button" name="close_button" prop:text="Done" prop:role='["cc-btn", "ghost"]'></anvil-component>
+  </div>
+</div>

@@ -1,0 +1,14 @@
+<div class="cc-dlg">
+  <h2 class="cc-modal-title">Weather call</h2>
+  <p class="cc-modal-sub" anvil:dom-node="sub"></p>
+  <div class="cc-options cc-options-3" role="group" aria-label="Your call"><anvil-component type="RepeatingPanel" name="opts_panel" prop:item_template="CityCrossers.Items.Option" prop:role='["contents"]'></anvil-component></div>
+  <div class="cc-field cc-mt" anvil:name="when_part"><span class="cc-label">New start</span>
+    <anvil-component type="DatePicker" name="when_picker" prop:pick_time="true" prop:format="%a %d %b %Y, %H:%M"></anvil-component></div>
+  <label class="cc-field"><span class="cc-label">A line for the group (optional)</span>
+    <anvil-component type="TextBox" name="note_box"></anvil-component></label>
+  <p class="small muted" anvil:dom-node="effect"></p>
+  <div class="cc-row end dlg-acts">
+    <anvil-component type="Button" name="close_button" prop:text="Not now" prop:role='["cc-btn", "ghost"]'></anvil-component>
+    <anvil-component type="Button" name="send_button" prop:text="Tell everyone" prop:role='["cc-btn"]'></anvil-component>
+  </div>
+</div>

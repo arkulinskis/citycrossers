@@ -1,0 +1,12 @@
+<div class="cc-dlg">
+  <h2 class="cc-modal-title">Walk part of it</h2>
+  <p class="cc-modal-sub">The host sees where to expect you. While the walk is on, this page shows where the group is and when it should reach your stop.</p>
+  <div class="cc-form-row">
+    <label class="cc-field"><span class="cc-label">I’ll join at</span><anvil-component type="DropDown" name="join_dd"></anvil-component></label>
+    <label class="cc-field"><span class="cc-label">I’ll leave at</span><anvil-component type="DropDown" name="leave_dd"></anvil-component></label>
+  </div>
+  <div class="cc-row end dlg-acts">
+    <anvil-component type="Button" name="close_button" prop:text="Cancel" prop:role='["cc-btn", "ghost"]'></anvil-component>
+    <anvil-component type="Button" name="save_button" prop:text="Tell the host" prop:role='["cc-btn"]'></anvil-component>
+  </div>
+</div>

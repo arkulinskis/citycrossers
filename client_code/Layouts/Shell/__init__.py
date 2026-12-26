@@ -3,7 +3,7 @@ import anvil.js
 from anvil.js import window
 
 from ._anvil_designer import ShellTemplate
-from ... import auth, avatar, router, state
+from ... import auth, avatar, lifetime, router, state
 
 
 class Shell(ShellTemplate):
@@ -37,6 +37,7 @@ class Shell(ShellTemplate):
         for key, link in self._links.items():
             link.classes["active"] = key == self._nav
             state.set_attr(link, "aria-current", "page" if key == self._nav else None)
+        state.show(self.dom_nodes["menu_lifetime"], bool(me) and lifetime.gate_on())
         self.menu_admin.visible = bool(me and me.get("is_admin"))
         d = self.dom_nodes
         if me:
@@ -68,6 +69,10 @@ class Shell(ShellTemplate):
 
     def me_click(self, event):
         self._menu(not self._open)
+
+    def lifetime_click(self, event):
+        self._menu(False)
+        lifetime.offer()
 
     def logout_click(self, event):
         self._menu(False)

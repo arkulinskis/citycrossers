@@ -125,7 +125,7 @@
     const walkLink = await until(() => $$('a.cc-walk-row').find((a) => /#walk\//.test(a.getAttribute('href'))), 'a walk on the map page');
     const walkHash = walkLink.getAttribute('href');
     await open('#plan', /The route/, () => $('.cc-map.leaflet-container'));
-    await open(walkHash, /Route & stops/, () => /The crew/.test(mainText()));
+    await open(walkHash, /Route & stops/, () => /What to expect/.test(mainText()));
     const hostLink = $$('.cc-main .cc-person a.name').find(visible);
     const hostHash = hostLink ? hostLink.getAttribute('href') : null;
     if (hostHash) await open(hostHash, /Endorsements/);
@@ -136,6 +136,8 @@
     await open('#me', /Endorsements/);
     await open('#me/edit', /Edit profile/);
     await open('#journey', /My journey/);
+    await open('#toolkit', /Organiser toolkit/);
+    await open('#city', /city/, () => $('.cc-map.leaflet-container'));
     await dialog('journey entry', button(/New entry/, '.cc-main'), /New journey entry/);
     await open('#perks', /points to spend/);
     await open('#safety', /Safety center/);

@@ -8,7 +8,10 @@ class TimelineStop(TimelineStopTemplate):
     """A stop in a walk's timeline: the walk there (km, minutes), the stop's kind, arrival time, km in, break,
     partner deal and rating; a stop that is a map place opens it (x-place(pid=...)); and its conversation topic
     (ui.topic_for: the same on every device, 🔀 shows another one).
-    item = {stop, leg (km or None), leg_min, eta, km_in, walk_id?, i? (no walk_id = no topic), link? (False = no place link)}."""
+    On the walk page for people going: the live time, the host's voice notes, and the group order at food stops
+    (x-order(spot), x-note(spot), x-remove(nid)).
+    item = {stop, leg (km or None), leg_min, eta, km_in, walk_id?, i? (no walk_id = no topic), link? (False = no place link),
+    live?: (state, text), notes?: [...], order?: {n, mine}, spot?, can_note?}."""
 
     def __init__(self, **properties):
         super().__init__(**properties)
@@ -28,9 +31,16 @@ class TimelineStop(TimelineStopTemplate):
         deals = s.get("deals") or []
         state.text(d["deal"], ui.deal_tag(deals[0]) if deals else "")
         state.show(d["deal"], bool(deals))
+        perk = ui.group_perk(deals)
+        state.text(d["perk"], perk)
+        state.show(d["perk"], bool(perk))
         state.text(d["rating"], "★ %s" % s["rating"] if s.get("rating") else "")
         state.show(d["rating"], bool(s.get("rating")))
-        eta = it.get("eta") or ""
+        where, when = it.get("live") or ("", "")
+        d["cell"].className = "tl-cell" + (" ccw-" + where if where else "")
+        state.text(d["live"], when)
+        state.show(d["live"], bool(when))
+        eta = "" if when else (it.get("eta") or "")
         km_in = " · %.1f km in" % it["km_in"] if it.get("km_in") else ""
         state.text(d["eta"], "%s%s%s" % (eta + " · " if eta else "", kname, km_in))
         brk = s.get("break_min")
@@ -38,6 +48,18 @@ class TimelineStop(TimelineStopTemplate):
         state.show(d["brk"], bool(brk))
         state.text(d["note"], s.get("note"))
         state.show(d["note"], bool(s.get("note")))
+        notes = it.get("notes") or []
+        self.notes_panel.items = notes
+        self.notes_panel.visible = bool(notes)
+        self.notes_panel.add_event_handler("x-remove", lambda nid=None, **e: self.parent.raise_event("x-remove", nid=nid))
+        order = it.get("order")
+        self.order_button.visible = order is not None
+        if order is not None:
+            mine = order.get("mine")
+            self.order_button.text = ("🥐 Yours: %s" % mine if mine else "🥐 Group order") + (
+                " · %d in" % order["n"] if order.get("n") else "")
+        self.note_button.visible = bool(it.get("can_note"))
+        state.show(d["acts"], order is not None or bool(it.get("can_note")))
         self._turns = 0
         state.show(d["topic_row"], bool(it.get("walk_id")))
         self._topic()
@@ -54,3 +76,11 @@ class TimelineStop(TimelineStopTemplate):
     def place_click(self, event):
         event.preventDefault()
         self.parent.raise_event("x-place", pid=self.item["stop"].get("place_id"))
+
+    @handle("order_button", "click")
+    def order_button_click(self, **event_args):
+        self.parent.raise_event("x-order", spot=self.item.get("spot"), stop=self.item["stop"])
+
+    @handle("note_button", "click")
+    def note_button_click(self, **event_args):
+        self.parent.raise_event("x-note", spot=self.item.get("spot"), stop=self.item["stop"])

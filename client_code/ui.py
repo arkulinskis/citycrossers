@@ -44,6 +44,16 @@ STATUS_PILLS = {
     'waitlist': ('🕒 Waitlist', 'sky'), 'declined': ('Declined', ''), 'left': ('Left', ''),
 }
 STREET_FACTOR = 1.25
+# The pace promise: what a host can state (the server keeps the same keys, api_day.PROMISE). Nothing said = "not stated".
+PROMISE = [
+    ('breaks', '⏸️', 'A break', [('3', 'about every 3 km'), ('5', 'about every 5 km'), ('8', 'about every 8 km')]),
+    ('stairs', '🪜', 'Stairs', [('none', 'none planned'), ('few', 'a few'), ('many', 'plenty')]),
+    ('toilets', '🚻', 'Toilets', [('start', 'at the start only'), ('some', 'at some stops'), ('every', 'at every stop')]),
+    ('regroup', '🫂', 'Waiting', [('yes', 'for everyone, at every stop'), ('no', "not at every stop")]),
+    ('sweeper', '🐢', 'At the back', [('yes', 'someone walks last'), ('no', 'nobody in particular')]),
+    ('groups', '👣', 'Pace groups', [('one', 'one group'), ('two', 'two, one slower')]),
+]
+FOOD_KINDS = ('cafe', 'food', 'treat')
 
 # Stop topics: a light conversation card at every stop, so first-timers have something easy to talk about.
 # topic_for() picks one per stop from the walk's id, so every device shows the same topic; 🔀 cycles locally.
@@ -110,7 +120,31 @@ def pace_of(key):
 
 
 def deal_tag(d):
-    return (str(d['percent']) + '% OFF') if d.get('percent') else 'DEAL'
+    """'15% OFF'; a café that pays to be a stop always says "Partner", and an example one says so too."""
+    text = (str(d['percent']) + '% OFF') if d.get('percent') else 'DEAL'
+    if d.get('partner'):
+        text = 'Partner · ' + text
+    return text + (' · example' if d.get('demo') else '')
+
+
+def group_perk(deals):
+    """'Groups of 6 or more: a free pastry box' for the first deal with a group perk, else ''."""
+    for d in deals or []:
+        if d.get('group_perk'):
+            return '🎁 Groups of %d or more: %s' % (int(d.get('group_min') or 2), d['group_perk'][:1].lower() + d['group_perk'][1:])
+    return ''
+
+
+def promise_rows(promise):
+    """([rows for Items/InfoRow], [labels the host left out])"""
+    said, missing = [], []
+    for key, emo, label, options in PROMISE:
+        text = dict(options).get(str((promise or {}).get(key) or ''))
+        if text:
+            said.append({'e': emo, 'label': label + ':', 'value': text})
+        else:
+            missing.append(label.lower())
+    return said, missing
 
 
 def plural(n, one, many=None):
@@ -280,6 +314,36 @@ def timeline(stops, pace, start):
         end = '🏁 Back around %s · %d breaks totalling %s · distances are approximate' % (
             fmt_time(t), stats['breaks'], fmt_dur(stats['break_min']))
     return rows, end
+
+
+def live_times(stops, pace, day):
+    """While the host taps the stops: for each stop (state, line for the timeline, time) with state done / here / next / later.
+    None before the first tap. Times to come follow the walk's pace and planned breaks from the last tap."""
+    p = day.get('progress')
+    spots = day.get('spots') or []
+    if not p or p['spot'] not in spots or len(spots) != len(stops):
+        return None
+    i, now, seen = spots.index(p['spot']), now_local(), p.get('seen') or {}
+    legs, speed = route_stats(stops, pace)['legs'], pace_of(pace)[3]
+    out = []
+    for k in range(i + 1):
+        at = seen.get(spots[k])
+        if k < i or (p['moving'] and i < len(stops) - 1):
+            out.append(('done', 'Been here' + (', %s' % fmt_time(at) if at else ''), fmt_time(at)))
+        else:
+            out.append(('here', 'The group is here' + (', since %s' % fmt_time(at) if at else ''), fmt_time(at)))
+    if p['moving']:
+        t = local(p['at'])
+    else:
+        t = max(local(seen.get(p['spot']) or p['at']) + datetime.timedelta(minutes=stops[i].get('break_min') or 0), now)
+    for k in range(i + 1, len(stops)):
+        t = t + datetime.timedelta(minutes=legs[k - 1] / speed * 60)
+        if k == i + 1:
+            t = max(t, now)
+        when = fmt_time(t)
+        out.append(('next' if k == i + 1 else 'later', 'About %s' % when, when))
+        t = t + datetime.timedelta(minutes=stops[k].get('break_min') or 0)
+    return out
 
 
 def media_url(m):

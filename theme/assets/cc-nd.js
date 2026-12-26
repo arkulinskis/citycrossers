@@ -34,7 +34,7 @@
   function build(ctx, opt, el, say) {
     var T = ctx.THREE, scene = ctx.scene, R = ctx.renderer, r = rnd(opt.seed || 11), quiet = !!opt.quiet;
     R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
-    R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.12;
+    R.toneMapping = T.NoToneMapping;
     var pts, stops, canal = null;
     if (opt.stops && opt.stops.length > 1 && opt.stops[0].lat != null) {
       pts = fit(opt.stops); stops = opt.stops.map(function (s, i) { return { kind: s.kind, i: i }; });
@@ -159,7 +159,7 @@
         add(new T.CylinderGeometry(.62, .66, .04, 34), mat('#a9dfb4'), 0, .03, 0, g).castShadow = false;
         var br = mat('#b9814f'); add(slab(.5, .15, .03, .03, .008), br, 0, .17, .12, g); add(slab(.5, .03, .15, .01, .008), br, 0, .22, .04, g);[-.18, .18].forEach(function (x) { add(new T.BoxGeometry(.03, .14, .12), mat('#5d6d67'), x, .1, .11, g); });
         var tr = add(crown, mat('#3fae74', { roughness: .95 }), -.36, .52, -.15, g); tr.scale.setScalar(1.25); add(new T.CylinderGeometry(.03, .045, .34, 7), mat('#9a6b46'), -.36, .2, -.15, g);
-        if (s.kind !== 'rest' && !quiet) {
+        if (s.kind === 'view' && !quiet) {
           var sp = new T.Sprite(new T.SpriteMaterial({ map: bubble(T), transparent: true, depthTest: false })); sp.position.set(.28, 1.02, .1); sp.center.set(.3, 0); g.add(sp);
           a.set = function (v) { var k = v * (1 + .18 * Math.sin(v * Math.PI)); sp.scale.set(1.5 * k + .001, .75 * k + .001, 1); sp.material.opacity = v; };
         }
@@ -189,7 +189,7 @@
     fill.position.set(-4, 5, 9); sun.castShadow = true; sun.shadow.mapSize.set(ctx.small ? 1024 : 2048, ctx.small ? 1024 : 2048);
     var sc = sun.shadow.camera; sc.left = -8.6; sc.right = 8.6; sc.top = 6; sc.bottom = -6; sc.far = 40; sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; sun.shadow.radius = 4;
     scene.add(hemi, sun, sun.target, fill);
-    var SKY = [['#ffe9cf', '#fff8ea', '#ffd9a8', 2.1, 1.0], ['#d9f1ff', '#fff8ea', '#fffaf0', 2.7, 1.25], ['#ffd2ae', '#ffeedd', '#ff9d5c', 1.9, .82], ['#3b4a74', '#8d7f9c', '#8fa2e6', .75, .62]], ca = new T.Color(), cb = new T.Color();
+    var SKY = [['#ffe9cf', '#fff8ea', '#ffd9a8', 2.1, 1.0], ['#d9f1ff', '#fff8ea', '#fff6e6', 2.25, 1.05], ['#ffd2ae', '#ffeedd', '#ff9d5c', 1.9, .82], ['#5c6399', '#f0b49c', '#93a0ea', .95, .74]], ca = new T.Color(), cb = new T.Color();
     var AT = [0, .4, .78, 1];
     function sky(t) {
       var k = 0; while (k < 2 && t > AT[k + 1]) k++;
@@ -262,6 +262,7 @@
   function flag(T) { var s = new T.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(.2, .07, .42, 0); s.lineTo(.36, -.12); s.lineTo(.42, -.25); s.quadraticCurveTo(.2, -.18, 0, -.25); return new T.ShapeGeometry(s, 8).translate(0, .12, 0); }
 
   window.CCN = {
+    step: function (el, i) { var n = 0; (function go() { if (el.ccn) el.ccn.step(i); else if (n++ < 40) setTimeout(go, 250); })(); },
     mount: function (el, json, onStep) {
       if (!el || !window.ND) return false;
       var opt = typeof json === 'string' ? JSON.parse(json) : (json || {});

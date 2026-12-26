@@ -64,6 +64,7 @@ class Discover(DiscoverTemplate):
         fr = (self.data.get("counts") or {}).get("friend_requests", 0)
         self.friend_alert.visible = bool(fr)
         state.text(d["friend_text"], "%d walker%s want%s to connect." % (fr, "s" if fr != 1 else "", "s" if fr == 1 else ""))
+        self.name_alert.visible = bool(me) and bool(me.get("name_hidden"))
         self.pledge_alert.visible = bool(me) and not me.get("safety_pledge")
         self.profile_alert.visible = bool(me) and bool(me.get("safety_pledge")) and me.get("completeness", 100) < 75
         state.text(d["profile_text"], "Your profile is %s%% done." % me.get("completeness", 0))

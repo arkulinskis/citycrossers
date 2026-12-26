@@ -37,6 +37,14 @@
               <label class="cc-field"><span class="cc-label">Meeting spot details (shown to people going)</span>
                 <anvil-component type="TextBox" name="meeting_box" prop:placeholder="e.g. By the blue café boat. Look for the green balloon!"></anvil-component>
                 <span class="hint">Meet somewhere public and easy to find.</span></label>
+              <div class="cc-field"><span class="cc-label">Pace promise <span class="muted small">(people read this before they join; leave what you can't promise)</span></span>
+                <anvil-component type="CityCrossers.Components.PromiseEdit" name="promise"></anvil-component></div>
+              <label class="cc-field"><span class="cc-label">What to wear or bring</span>
+                <anvil-component type="TextBox" name="wear_box" prop:placeholder="e.g. Shoes that can take mud, a rain jacket"></anvil-component></label>
+              <div class="cc-form-row">
+                <label class="cc-field"><span class="cc-label">Ask “still in?”</span><anvil-component type="DropDown" name="remind_dd"></anvil-component></label>
+                <label class="cc-field"><span class="cc-label">Your reminder line (optional)</span><anvil-component type="TextBox" name="remind_box" prop:placeholder="e.g. Bring a mug"></anvil-component></label>
+              </div>
             </div>
             <div class="cc-card">
               <h2 class="cc-card-h">4 · Who's coming?</h2>

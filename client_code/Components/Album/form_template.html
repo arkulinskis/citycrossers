@@ -1,0 +1,16 @@
+---
+custom_component: true
+properties: []
+toolbox_item:
+  title: Album
+  group: CityCrossers
+help_text: |
+  Pictures of a finished walk. Call load(walk_id).
+---
+<div class="ccw-album">
+  <div class="cc-card-title"><h2 class="cc-card-h">📸 Pictures of the walk</h2>
+    <label class="cc-btn sm ccw-file" anvil:dom-node="add"><span>Add pictures</span><input type="file" accept="image/*" multiple class="sr-only" anvil:dom-node="file" anvil:on-dom:change="self.files_change"></label></div>
+  <p class="small muted" anvil:dom-node="info"></p>
+  <p class="small" role="status" anvil:dom-node="busy"></p>
+  <anvil-component type="RepeatingPanel" name="photos_panel" prop:item_template="CityCrossers.Items.PhotoTile" prop:role='["ccw-photos"]'></anvil-component>
+</div>

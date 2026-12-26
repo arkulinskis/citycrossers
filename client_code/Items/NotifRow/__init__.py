@@ -5,7 +5,8 @@ from ... import avatar, state, ui
 
 ICONS = {'invite': '💌', 'request': '🙋', 'join': '🎉', 'accepted': '✅', 'declined': '🙅', 'left': '👋',
          'friend_request': '👋', 'friend': '🤝', 'endorse': '🏅', 'stop': '🗳️', 'complete': '🏁', 'cancelled': '😢',
-         'level': '⭐', 'deal': '🏷️', 'report': '🚩', 'verified': '✔️', 'walk': '🥾'}
+         'level': '⭐', 'deal': '🏷️', 'report': '🚩', 'verified': '✔️', 'walk': '🥾',
+         'weather': '🌦️', 'remind': '🗓️', 'home': '🏠', 'photo': '📸'}
 
 
 class NotifRow(NotifRowTemplate):

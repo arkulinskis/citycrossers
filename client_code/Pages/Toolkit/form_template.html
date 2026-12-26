@@ -1,0 +1,52 @@
+<anvil-form layout="CityCrossers.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="cc-page">
+      <div class="cc-row between cc-page-head"><div><h1 class="cc-h1">Organiser toolkit</h1>
+        <p class="muted cc-lead">Everything a host sets each week, on one screen. Save a walk once, post it again in two taps.</p></div>
+        <a class="cc-btn orange" href="#plan">Plan a new walk</a></div>
+
+      <section class="ccw-sec" anvil:name="tpl_box">
+        <div class="ccw-sec-h"><h2>Your templates</h2><span class="small muted" anvil:dom-node="tpl_count"></span></div>
+        <anvil-component type="RepeatingPanel" name="templates_panel" prop:item_template="CityCrossers.Items.TemplateRow"></anvil-component>
+        <p class="muted" anvil:name="tpl_empty">None yet. Open a walk below, get it right, and save it as a template.</p>
+        <div class="cc-row" anvil:name="past_box"><span class="small">Or start from a past walk:</span>
+          <anvil-component type="DropDown" name="past_dd"></anvil-component><anvil-component type="Button" name="past_button" prop:text="Save as template" prop:role='["cc-btn", "ghost", "sm"]'></anvil-component></div>
+      </section>
+
+      <div class="cc-empty" anvil:name="empty_box"><h3>No walk in the diary</h3><p class="muted">Plan one, or post a template, and it shows up here with its limit, waitlist and reminder.</p>
+        <a class="cc-btn orange" href="#plan">Plan a walk</a></div>
+
+      <section class="ccw-sec" anvil:name="walk_box">
+        <div class="cc-tabs ccw-tabs" role="group" aria-label="Which walk"><anvil-component type="RepeatingPanel" name="walks_panel" prop:item_template="CityCrossers.Items.Chip" prop:role='["contents"]'></anvil-component></div>
+        <div class="ccw-sheet">
+          <div class="ccw-sheet-main">
+            <div class="ccw-sec-h"><h2 anvil:dom-node="title"></h2><a class="small" anvil:dom-node="open">Open the walk page</a></div>
+            <p anvil:dom-node="facts"></p>
+            <anvil-component type="CityCrossers.Components.Strip" name="strip"></anvil-component>
+            <div class="ccw-callrow"><span anvil:dom-node="call"></span><anvil-component type="Button" name="call_button" prop:text="Weather call" prop:role='["cc-btn", "ghost", "sm"]'></anvil-component><anvil-component type="Button" name="edit_button" prop:text="Change the route or time" prop:role='["cc-btn", "ghost", "sm"]'></anvil-component></div>
+            <div class="cc-form-row">
+              <label class="cc-field"><span class="cc-label">Exact meeting point (only people going see it)</span><anvil-component type="TextBox" name="meeting_box" prop:placeholder="e.g. By the blue café boat"></anvil-component></label>
+              <label class="cc-field"><span class="cc-label">What to wear or bring</span><anvil-component type="TextBox" name="wear_box" prop:placeholder="e.g. Shoes that can take mud"></anvil-component></label>
+            </div>
+            <div class="cc-field"><span class="cc-label">Pace promise <span class="muted">(what people read before they join)</span></span>
+              <anvil-component type="CityCrossers.Components.PromiseEdit" name="promise"></anvil-component></div>
+            <div class="cc-form-row">
+              <label class="cc-field"><span class="cc-label">Ask “still in?”</span><anvil-component type="DropDown" name="remind_dd"></anvil-component></label>
+              <label class="cc-field"><span class="cc-label">Your reminder line</span><anvil-component type="TextBox" name="remind_box" prop:placeholder="e.g. Bring a mug, the boat café has none"></anvil-component></label>
+            </div>
+            <p class="small muted">The question appears the next time each person opens the app, and in the calendar file they download. No emails are sent.</p>
+            <div class="cc-row"><anvil-component type="Button" name="save_button" prop:text="Save changes" prop:role='["cc-btn"]'></anvil-component><anvil-component type="Button" name="template_button" prop:text="Save as template" prop:role='["cc-btn", "ghost"]'></anvil-component></div>
+          </div>
+          <div class="ccw-sheet-side">
+            <div class="ccw-limit"><span class="cc-label" id="ccw-lim">Limit</span>
+              <div class="cc-row"><anvil-component type="Button" name="less_button" prop:text="−" prop:role='["cc-btn", "ghost", "icon"]'></anvil-component><b anvil:dom-node="limit" role="status"></b><anvil-component type="Button" name="more_button" prop:text="+" prop:role='["cc-btn", "ghost", "icon"]'></anvil-component><span class="small muted" anvil:dom-node="limit_note"></span></div></div>
+            <div class="ccw-sec-h"><h3 anvil:dom-node="going_h"></h3><anvil-component type="Button" name="remind_button" prop:text="Remind them now" prop:role='["cc-btn", "ghost", "sm"]'></anvil-component></div>
+            <anvil-component type="RepeatingPanel" name="going_panel" prop:item_template="CityCrossers.Items.PersonRow"></anvil-component>
+            <div anvil:name="req_box"><h3>Asking to join</h3><anvil-component type="RepeatingPanel" name="requests_panel" prop:item_template="CityCrossers.Items.PersonRow"></anvil-component></div>
+            <div anvil:name="wait_box"><h3 anvil:dom-node="wait_h"></h3><p class="small muted">Raise the limit and the first in line moves up by themselves.</p><anvil-component type="RepeatingPanel" name="waitlist_panel" prop:item_template="CityCrossers.Items.PersonRow"></anvil-component></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </anvil-block>
+</anvil-form>

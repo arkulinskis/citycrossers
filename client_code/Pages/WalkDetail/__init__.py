@@ -1,3 +1,5 @@
+import json
+
 import anvil
 import anvil.server
 from anvil import *
@@ -8,7 +10,9 @@ from ... import dialogs, router, state, ui
 
 
 class WalkDetail(WalkDetailTemplate):
-    """#walk/<id>: one walk. The hero (vibe, when, distance, pace, spots), an action bar that fits who I am (host:
+    """#walk/<id>: one walk, showing each thing when it is needed. The hero (vibe, when, distance, pace, spots, the 3D city
+    shaped by the stops), at most three actions that fit the moment (the rest under More), Components/DayPanel (weather
+    call, still in?, live stops, home safe), and four or five tabs: Plan, Pictures (once finished), Crew, Chat, About. (Host:
     edit / invite / open up / share / cancel / complete; walker: join, request, waitlist, leave, accept an invite),
     the route map + timeline with arrival times, suggested stops (vote, host adds), about + meeting spot, the group
     chat (people going), host, crew (+ requests and waitlist for the host), walk-day weather and safety tips. After a
@@ -24,7 +28,15 @@ class WalkDetail(WalkDetailTemplate):
         self.w = state.loose(None)
         self.forecast = state.loose(None)  # None = not asked yet, False = none available, dict = the forecast
         self.mv = self.map_view.setup(height='380px')
+        self.tab, self.more = '', False
+        self.city_on = state.loose(None)
         self.timeline_panel.add_event_handler('x-place', self._place)
+        self.timeline_panel.add_event_handler('x-order', self._order)
+        self.timeline_panel.add_event_handler('x-note', self._note)
+        self.timeline_panel.add_event_handler('x-remove', self._note_remove)
+        self.tabs_panel.add_event_handler('x-pick', self._tab)
+        self.day_panel.add_event_handler('x-reload', lambda **e: self.load())
+        self.day_panel.add_event_handler('x-day', lambda **e: self._live())
         self.proposed_panel.add_event_handler('x-proposed', self._proposed)
         self.rate_panel.add_event_handler('x-review', self._review)
         for p in (self.endorse_panel, self.going_panel, self.requests_panel, self.waitlist_panel):
@@ -50,6 +62,7 @@ class WalkDetail(WalkDetailTemplate):
             return
         self._shown = True
         w = self.w
+        self._city()
         if w and self.forecast is None and not w['is_past'] and w['status'] in ('planning', 'confirmed'):
             window.setTimeout(self._load_forecast, 200)
         if w and state.take_join(self.walk_id):
@@ -75,7 +88,7 @@ class WalkDetail(WalkDetailTemplate):
         w, d = self.w, self.dom_nodes
         v = ui.vibe_of(w['vibe'])
         pace = ui.pace_of(w['pace'])
-        d['hero'].className = 'cc-walk-hero cc-fade-in ' + v[3]
+        d['hero'].className = 'cc-walk-hero ccw-with-city ' + v[3]
         state.text(d['emo'], v[1])
         state.text(d['p_vibe'], '%s %s' % (v[1], v[2]))
         public = w['visibility'] == 'public'
@@ -97,7 +110,10 @@ class WalkDetail(WalkDetailTemplate):
         state.text(d['f_pace'], '%s %s pace' % (pace[0], pace[1]))
         state.text(d['f_going'], '👥 %s/%s going' % (w['going'], w['max_walkers']))
         self.render_actions()
-        self.render_confirm()
+        self.day_panel.show(w)
+        self.promise.show(w.get('promise'), w.get('wear'))
+        self.render_tabs()
+        self._city()
         self.render_post()
         self.render_route()
         self.render_proposed()
@@ -118,9 +134,9 @@ class WalkDetail(WalkDetailTemplate):
         elif w['status'] == 'completed':
             text = '🏁 This walk is in the books.'
             if w['is_host']:
-                show.add('again')
+                show.update(['again', 'toolkit'])
             if st == 'going':
-                show.add('journal')
+                show.update(['journal', 'recap'])
                 if not w['is_host']:
                     show.add('route')
             elif st == 'no_show':
@@ -130,12 +146,14 @@ class WalkDetail(WalkDetailTemplate):
             req = len(w['members']['requested'])
             if req:
                 req_text = ' · %d request%s waiting' % (req, 's' if req != 1 else '')
-            show.update(['edit', 'invite', 'share', 'cancel', 'friends' if public_of(w) else 'public'])
+            show.update(['edit', 'invite', 'share', 'call', 'friends' if public_of(w) else 'public'])
             if w['is_host']:
-                show.update(['again', 'calendar'])
+                show.update(['again', 'calendar', 'card', 'toolkit'])
+            else:
+                show.discard('call')  # an admin looking in: the call is the host's
             if w['is_past']:
                 show.add('complete')
-                show.discard('calendar')
+                show.difference_update(['calendar', 'card'])
             self.invite_button.text = '💌 Invite'
         elif st == 'going':
             text = ("✅ You're going, and you've confirmed. See you at the start!" if w.get('my_confirmed')
@@ -143,7 +161,9 @@ class WalkDetail(WalkDetailTemplate):
             show.update(['invite', 'share', 'leave'])
             if not w['is_past']:
                 show.add('calendar')
-            self.invite_button.text = '💌 Bring a friend'
+                if public_of(w):
+                    show.add('card')
+            self.invite_button.text = '💌 Invite a connection'
             self.leave_button.text = 'Can’t make it'
             self.leave_button.role = ['cc-btn', 'danger', 'sm']
         elif st == 'requested':
@@ -175,25 +195,23 @@ class WalkDetail(WalkDetailTemplate):
         state.text(d['state_text'], text)
         state.text(d['req_text'], req_text)
         state.show(d['req_text'], bool(req_text))
-        for key in ('journal', 'complete', 'again', 'route', 'edit', 'invite', 'public', 'friends', 'share', 'calendar',
-                    'cancel', 'leave', 'decline', 'accept', 'join'):
+        for key in ('journal', 'recap', 'complete', 'call', 'card', 'decline', 'accept', 'join') + MORE:
             getattr(self, key + '_button').visible = key in show
-
-    def render_confirm(self):
-        """"Sunday's walk: still in?" for someone going, from 48 hours before the start until they answer."""
-        w, d = self.w, self.dom_nodes
-        on = bool(w.get('confirm_needed'))
-        self.confirm_box.visible = on
-        if on:
-            state.text(d['confirm_title'], "%s's walk: still in?" % ui.day_word(w['start']))
-            first = (w.get('host') or {}).get('name', 'The host').split(' ')[0]
-            state.text(d['confirm_sub'], "It starts at %s. %s will see your answer, and if you can't make it, your spot "
-                                         "goes to the next person waiting." % (ui.fmt_time(w['start']), first))
+        rest = [k for k in MORE if k in show]
+        only = len(rest) == 1  # a single leftover needs no menu
+        self.more_button.visible = len(rest) > 1
+        self.more_box.visible = only or (self.more and bool(rest))
+        self.more_button.text = 'Less' if self.more else 'More'
+        state.set_control_attr(self.more_button, 'aria-expanded', 'true' if self.more else 'false')
 
     def render_post(self):
         w = self.w
         on = w['status'] == 'completed' and w['my_status'] == 'going'
         self.post_card.visible = on
+        self.album.visible = on
+        self.mem_empty.visible = not on
+        if on:
+            self.album.load(self.walk_id)
         if not on:
             return
         reviewed = set(w.get('my_reviews') or [])
@@ -209,10 +227,7 @@ class WalkDetail(WalkDetailTemplate):
         stops = w['stops_full']
         state.text(d['stops_count'], '%d stops · %s food' % (len(stops), w['food_stops']))
         self.no_stops.visible = not stops
-        rows, end = ui.timeline(stops, w['pace'], w['start'])
-        for i, r in enumerate(rows):
-            r.update({'walk_id': w['id'], 'i': i})  # the stop's conversation topic
-        self.timeline_panel.items = rows
+        end = self._timeline()
         state.text(d['tl_end'], end)
         state.show(d['tl_end'], bool(end))
         mv = self.mv
@@ -227,6 +242,111 @@ class WalkDetail(WalkDetailTemplate):
                           tooltip='Suggested: %s (👍 %s)' % (s['name'], s['votes']))
         if stops:
             mv.fit(stops + w['proposed'])
+
+    def _timeline(self):
+        """The stops with live times, voice notes and group orders (for people going). Returns the line under them."""
+        w, day = self.w, self.w['day']
+        stops = w['stops_full']
+        rows, end = ui.timeline(stops, w['pace'], w['start'])
+        live = ui.live_times(stops, w['pace'], day) if day['inside'] and day['phase'] == 'road' else None
+        ahead = w['status'] in ('planning', 'confirmed')
+        host = w['is_host']
+        for i, r in enumerate(rows):
+            spot = day['spots'][i] if i < len(day['spots']) else None
+            r.update({'walk_id': w['id'], 'i': i, 'spot': spot})  # walk_id: the stop's conversation topic
+            if not day['inside']:
+                continue
+            r['notes'] = [dict(n, mine=host) for n in day.get('notes') or [] if n['spot'] == spot]
+            if ahead and r['stop'].get('kind') in ui.FOOD_KINDS:
+                r['order'] = (day.get('orders') or {}).get(spot) or {'n': 0, 'mine': ''}
+            r['can_note'] = host and ahead and not r['notes']
+            if live:
+                r['live'] = live[i][:2]
+                if live[i][0] == 'done':  # behind the group: no buttons any more
+                    r['can_note'] = False
+                    r.pop('order', None)
+        self.timeline_panel.items = rows
+        return '' if live else end
+
+    def _live(self):
+        """New live times from the day panel: the timeline, the host's 📍 and the little city follow."""
+        self._timeline()
+        mv, pos = self.mv, self.w['day'].get('live')
+        mv.clear('live')
+        if pos:
+            mv.add_marker(pos['lat'], pos['lng'], '📍', 'start', layer='live', tooltip='The host, %s' % ui.ago(pos['at']))
+        self._city()
+
+    def _city(self):
+        """The quiet 3D city in the hero (theme/assets/cc-nd.js): the walk's own stops, and the group where the host last tapped."""
+        w, node = self.w, self.dom_nodes['city']
+        if not w or not self._shown:
+            return
+        stops = [{'name': s['name'], 'kind': s['kind'], 'lat': s['lat'], 'lng': s['lng']} for s in w['stops_full']]
+        spec = json.dumps({'stops': stops, 'quiet': True})
+        ccn = getattr(window, 'CCN', None)
+        if self.city_on is None and ccn and len(stops) > 1:
+            self.city_on = spec if ccn.mount(node, spec) else ''
+        state.show(self.dom_nodes['emo'], not self.city_on)
+        state.show(node, bool(self.city_on))
+        day = w['day']
+        p = day.get('progress')
+        i = len(stops) - 1 if day['phase'] == 'after' else (day['spots'].index(p['spot']) if p and p['spot'] in day['spots'] else 0)
+        if self.city_on and ccn:
+            ccn.step(node, i)
+
+    # ------------------------------------------------------------ tabs
+    def render_tabs(self):
+        w = self.w
+        done = w['status'] == 'completed'
+        tabs = [('memories', '📸 Pictures', 0)] if done else []
+        tabs += [('plan', '🗺️ Plan', 0), ('crew', '👥 Crew', len(w['members']['requested'])), ('chat', '💬 Chat', 0), ('about', 'About', 0)]
+        if self.tab not in [t[0] for t in tabs] or (done and not self.tab):
+            self.tab = 'memories' if done and w['my_status'] == 'going' else 'plan'
+        self.tabs_panel.items = [{'key': k, 'label': label, 'on': k == self.tab, 'cls': '', 'count': n} for k, label, n in tabs]
+        for k in ('plan', 'memories', 'crew', 'chat', 'about'):
+            getattr(self, 'tab_' + k).visible = k == self.tab
+
+    def _tab(self, key='plan', **event_args):
+        self.tab = key
+        self.render_tabs()
+        if key == 'plan':
+            window.setTimeout(lambda: self.mv.fit(self.w['stops_full']) if self.w['stops_full'] else None, 60)
+        elif key == 'chat':
+            d = self.dom_nodes
+            window.setTimeout(lambda: setattr(d['chat'], 'scrollTop', d['chat'].scrollHeight), 50)
+
+    def leave(self):
+        """Called by the router when another page opens."""
+        if self.w:
+            self.day_panel.leave()
+
+    # ------------------------------------------------------------ voice notes and group orders
+    def _order(self, spot=None, stop=None, **event_args):
+        o = state.call('group_order', self.walk_id, spot)
+        if o is state.FAIL:
+            return
+        from ...Dialogs.GroupOrder import GroupOrder
+        anvil.alert(GroupOrder(walk_id=self.walk_id, spot=spot, stop=stop, order=o), buttons=[], role='app-dialog')
+        self._fresh_day()
+
+    def _fresh_day(self):
+        res = state.call('walk_live', self.walk_id, quiet=True)
+        if res is not state.FAIL:
+            self.w['day'] = res['day']
+            self.day_panel.show(self.w)
+            self._live()
+
+    def _note(self, spot=None, stop=None, **event_args):
+        stop = stop or {}
+        from ...Dialogs.VoiceNote import VoiceNote
+        if anvil.alert(VoiceNote(walk_id=self.walk_id, spot=spot, name=stop.get('name')), buttons=[], role='app-dialog', dismissible=False):
+            self._fresh_day()
+
+    def _note_remove(self, nid=None, **event_args):
+        if state.ask("Remove this voice note? It is erased for everyone.", yes="Remove it"):
+            if state.call('delete_note', nid) is not state.FAIL:
+                self._fresh_day()
 
     def render_proposed(self):
         w = self.w
@@ -276,12 +396,11 @@ class WalkDetail(WalkDetailTemplate):
         pct = min(100, int(100.0 * len(going) / max(1, w['max_walkers'])))
         d['crew_bar'].style.width = '%d%%' % pct
         d['crew_bar_box'].setAttribute('aria-valuenow', str(pct))
-        self.going_panel.items = [{'card': c, 'sub': '⭐ Host' if c.get('role') == 'host' else
-                                   ('✓ Confirmed' if c.get('confirmed') else (c.get('headline') or ''))} for c in going]
+        self.going_panel.items = [{'card': c, 'sub': crew_line(c)} for c in going]
         cc = w.get('crew_confirmed')
         on = bool(cc and cc['walkers'] and w['status'] in ('planning', 'confirmed') and not w['is_past'])
-        state.text(d['confirmed_text'], '✓ %d of %d confirmed · walkers get a “still in?” check 48 h before'
-                   % (cc['confirmed'], cc['walkers']) if on else '')
+        state.text(d['confirmed_text'], '✓ %d of %d confirmed · walkers are asked “still in?” %d hours before'
+                   % (cc['confirmed'], cc['walkers'], w['remind_h']) if on else '')
         state.show(d['confirmed_text'], on)
         self.nobody.visible = not going
         reqs = m['requested']
@@ -418,13 +537,28 @@ class WalkDetail(WalkDetailTemplate):
             state.refresh_me()
             self.load()
 
-    @handle('cancel_button', 'click')
-    def cancel_button_click(self, **event_args):
-        if not state.ask("Cancel this walk? Everyone going or invited will be notified. This can't be undone.", yes="Cancel walk"):
-            return
-        if state.call('cancel_walk', self.walk_id) is not state.FAIL:
-            state.toast("Walk cancelled.", 'info')
+    @handle('call_button', 'click')
+    def call_button_click(self, **event_args):
+        if dialogs.weather_call(self.w, self.forecast):
             self.load()
+            self._load_forecast()
+
+    @handle('card_button', 'click')
+    def card_button_click(self, **event_args):
+        dialogs.friend_card(self.w)
+
+    @handle('recap_button', 'click')
+    def recap_button_click(self, **event_args):
+        dialogs.recap(self.w)
+
+    @handle('more_button', 'click')
+    def more_button_click(self, **event_args):
+        self.more = not self.more
+        self.render_actions()
+
+    @handle('toolkit_button', 'click')
+    def toolkit_button_click(self, **event_args):
+        router.go('toolkit')
 
     def _share(self):
         w = self.w
@@ -543,31 +677,15 @@ class WalkDetail(WalkDetailTemplate):
     def route_button_click(self, **event_args):
         router.go('plan/again/%s' % self.walk_id)
 
-    def _confirm(self, coming):
-        if not coming and not state.ask("Free your spot? The next person on the waitlist gets it, and the host is told.",
-                                        yes="Yes, free my spot"):
-            return
-        res = state.call('confirm_spot', self.walk_id, coming)
-        if res is state.FAIL:
-            return
-        state.toast("Brilliant, see you at the start 🥾" if coming else "Thanks for letting the group know. Your spot is free.",
-                    'ok' if coming else 'info')
-        self.load()
-
-    @handle('confirm_yes_button', 'click')
-    def confirm_yes_button_click(self, **event_args):
-        self._confirm(True)
-
-    @handle('confirm_no_button', 'click')
-    def confirm_no_button_click(self, **event_args):
-        self._confirm(False)
-
     @handle('report_button', 'click')
     def report_button_click(self, **event_args):
         dialogs.report(walk_id=self.walk_id, who='this walk')
 
     def _place(self, pid=None, **event_args):
         dialogs.place_details(pid)
+
+
+MORE = ('toolkit', 'edit', 'invite', 'public', 'friends', 'again', 'route', 'calendar', 'share', 'leave')
 
 
 def public_of(w):
@@ -577,6 +695,20 @@ def public_of(w):
 def walk_link(walk_id):
     """The walk's shareable address: /w/<id> shows a link card in chats and opens the walk (server walk_pages.py)."""
     return anvil.server.get_app_origin().rstrip('/') + '/w/' + str(walk_id)
+
+
+def crew_line(c):
+    """Under a name in the crew: host, joining partway (only the host gets that), confirmed, else their headline."""
+    if c.get('role') == 'host':
+        return '⭐ Host'
+    bits = ['✓ Confirmed'] if c.get('confirmed') else []
+    if c.get('joins_at'):
+        bits.append('joins at %s' % c['joins_at'])
+    if c.get('left_early'):
+        bits.append('headed home early')
+    elif c.get('leaves_at'):
+        bits.append('leaves at %s' % c['leaves_at'])
+    return ' · '.join(bits) or c.get('headline') or ''
 
 
 def show_up_text(card):

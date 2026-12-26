@@ -21,7 +21,8 @@ class ProfileEdit(ProfileEditTemplate):
         if me:
             state.set_me(me)
         self.pace = me.get('pace') or 'steady'
-        self.name_box.text = me.get('name') or ''
+        self.name_box.text = '' if me.get('name') == 'Walker' else me.get('name') or ''
+        state.show(self.dom_nodes['name_hint'], bool(me.get('name_hidden')))
         self.headline_box.text = me.get('headline') or ''
         self.city_box.text = me.get('city') or ''
         self.bio_box.text = me.get('bio') or ''

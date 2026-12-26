@@ -1,0 +1,13 @@
+---
+custom_component: true
+properties: []
+toolbox_item:
+  title: Pace promise
+  group: CityCrossers
+help_text: |
+  What the host stated about breaks, stairs, toilets and waiting. Call show(promise, wear).
+---
+<div class="ccw-promise">
+  <anvil-component type="RepeatingPanel" name="rows_panel" prop:item_template="CityCrossers.Items.InfoRow"></anvil-component>
+  <p class="small muted cc-m0" anvil:dom-node="missing"></p>
+</div>

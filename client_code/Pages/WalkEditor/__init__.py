@@ -87,8 +87,16 @@ class WalkEditor(WalkEditorTemplate):
         self.when_picker.date = ex.get('start') or next_saturday()
         self.when_picker.min_date = datetime.date.today()
         self.size_dd.items = [("%d walkers%s" % (n, " (incl. you)" if n == 2 else ""), n) for n in SIZES]
-        self.size_dd.selected_value = ex.get('max_walkers') if ex.get('max_walkers') in SIZES else 8
+        size = int(ex.get('max_walkers') or 8)
+        if size not in SIZES:  # a limit set in the toolkit
+            self.size_dd.items = sorted(self.size_dd.items + [("%d walkers" % size, size)], key=lambda x: x[1])
+        self.size_dd.selected_value = size
         self.meeting_box.text = ex.get('meeting_note') or ''
+        self.promise.load(ex.get('promise'))
+        self.wear_box.text = ex.get('wear') or ''
+        self.remind_dd.items = [('A day before', 24), ('Two days before', 48), ('Three days before', 72)]
+        self.remind_dd.selected_value = ex.get('remind_h') or 48
+        self.remind_box.text = ex.get('remind_text') or ''
         self.approval_box.checked = ex.get('approval_required', True)
         self.tag_chips.setup(ui.WALK_TAGS, selected=ex.get('tags') or [], limit=6)
         self.invite_chips.setup([(f['id'], f['name']) for f in self.friends], selected=ex.get('invited_ids') or [])
@@ -286,7 +294,8 @@ class WalkEditor(WalkEditorTemplate):
             'max_walkers': self.size_dd.selected_value or 8, 'visibility': self.visibility, 'vibe': self.vibe,
             'tags': self.tag_chips.value,
             'approval_required': self.approval_box.checked if self.visibility == 'public' else True,
-            'meeting_note': self.meeting_box.text, 'stops': self.stops,
+            'meeting_note': self.meeting_box.text, 'stops': self.stops, 'promise': self.promise.value, 'wear': self.wear_box.text,
+            'remind_h': self.remind_dd.selected_value or 48, 'remind_text': self.remind_box.text,
             'invite_ids': self.invite_chips.value if self.friends else [],
         }
         tz = state.browser_tz(self.when_picker.date)  # the time zone at the walk's start, for emails and link previews

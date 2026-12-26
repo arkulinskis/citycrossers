@@ -7,7 +7,7 @@ from ... import router, state, ui
 
 
 class Landing(LandingTemplate):
-    """#landing: the pitch (live route-map hero, Watch video, how it works, the break manifesto, perks, partners,
+    """#landing: the pitch (a small 3D city a guest leads the group through, theme/assets/cc-nd.js; Watch video, how it works, the break manifesto, perks, partners,
     safety, FAQ). Every page a visitor asks for shows this; Log in / Join open the sign-in dialog and then go where
     they were heading (or #welcome for a new account, #discover otherwise). The page's buttons carry data-act
     (one delegated click handler); the Watch video is cc.js's click-to-play. "Open walks this week" (public_walks:
@@ -27,6 +27,9 @@ class Landing(LandingTemplate):
         if not self._shown:
             self._shown = True
             window.setTimeout(self._load_open, 300)
+            city = getattr(window, "CCN", None)
+            if city:
+                city.mount(self.dom_nodes["city"], "{}")
 
     def _load_open(self):
         walks = state.call("public_walks", 3, quiet=True)
@@ -48,7 +51,7 @@ class Landing(LandingTemplate):
         if act in ("signup", "login"):
             self.auth(act)
         elif act == "scroll":
-            window.cc.scrollTo(arg)
+            window.cc.scrollTo("how" if arg == "open-walks" and not self.open_box.visible else arg)
         elif act == "safety":
             router.go("safety")
         elif act == "partner":

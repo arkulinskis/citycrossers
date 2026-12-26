@@ -1116,3 +1116,86 @@ a.cc-walk-card:hover { color: inherit; }
   .lp-marquee .track, .lp-float, .lp-route, .cc-fade-in, .cc-confetti span { animation: none; }
   .cc-confetti { display: none; }
 }
+
+/* ==== New Dawn: the city, the day of the walk, the toolkit (every class starts with ccw-) ==== */
+.ccw-hero { border-top: 1px solid var(--line); padding: 34px 0 30px; }
+.ccw-hero-top { align-items: end; display: grid; gap: 20px 56px; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); }
+.ccw-hero h1 { font-size: clamp(2.3rem, 4.6vw, 3.9rem); letter-spacing: -.04em; line-height: 1; margin: 0; }
+.ccw-hero h1 .snack { color: #C9470F; }
+.ccw-hero-side p { color: var(--ink-2); font-size: 1.12rem; margin: 0 0 16px; max-width: 34em; }
+.ccw-ctas { display: flex; flex-wrap: wrap; gap: 10px; }
+.ccw-city { cursor: grab; height: clamp(300px, 46vh, 480px); margin: 20px 0 16px; min-height: 0; overflow: hidden; border-radius: 28px; position: relative; touch-action: pan-y; }
+.ccw-city.ccn-hold { cursor: grabbing; }
+.ccw-guide { align-items: center; display: grid; gap: 14px 40px; grid-template-columns: minmax(220px, 300px) auto minmax(0, 1fr); }
+.ccw-drag label { display: block; font-size: 14px; font-weight: 700; }
+.ccw-drag input { accent-color: var(--orange-d); cursor: pointer; display: block; height: 32px; width: 100%; }
+.ccw-stops { display: flex; gap: 6px; }
+.ccw-stop { background: none; border: 0; border-bottom: 3px dotted var(--line-2); color: var(--ink); cursor: pointer; font: 700 15px/1.2 var(--font-b); min-height: 48px; padding: 6px 12px; text-align: left; }
+.ccw-stop i { color: var(--muted); display: block; font-size: 12.5px; font-style: normal; font-weight: 600; }
+.ccw-stop:hover { border-color: var(--green); }
+.ccw-stop.on { border-bottom: 3px solid var(--green); }
+.ccw-caps { min-height: 3.2em; }
+.ccw-caps p { margin: 0; }
+@media (max-width: 1000px) { .ccw-guide { grid-template-columns: minmax(0, 1fr); } .ccw-stops { justify-content: space-between; } }
+@media (max-width: 800px) {
+  .ccw-hero { padding: 20px 0; } .ccw-hero-top { grid-template-columns: minmax(0, 1fr); }
+  .ccw-city { height: 230px; margin-inline: -14px; } .ccw-stop { flex: 1; padding: 6px 4px; } .ccw-caps { min-height: 5em; }
+}
+
+.ccw-with-city { min-height: 250px; }
+.ccw-with-city h1, .ccw-with-city .facts, .ccw-with-city .cc-hero-pills { max-width: 56%; }
+.ccw-map3d { inset: 0 0 0 auto; min-height: 0; pointer-events: none; position: absolute; width: 46%; }
+.cc-actionbar { margin: 14px 0 0; }
+.ccw-acts, .ccw-more { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
+.ccw-more { border-top: 1px solid var(--line); flex-basis: 100%; padding-top: 12px; }
+.ccw-day { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+.ccw-call { align-items: center; background: var(--sky-soft); border-radius: 18px; display: flex; font-size: 1.05rem; gap: 14px; padding: 14px 18px; }
+.ccw-call .e { font-size: 30px; line-height: 1; } .ccw-call b { font: 700 1.2rem/1.2 var(--font-h); }
+.ccw-call-go { background: var(--sun-soft); } .ccw-call-cancel { background: var(--berry-soft); }
+.wp-page .ccw-call { margin-top: 14px; }
+.ccw-ask { align-items: center; border-bottom: 1px solid var(--line-2); display: flex; flex-wrap: wrap; gap: 10px 14px; padding: 6px 4px 14px; }
+.ccw-ask .cc-grow { flex: 1 1 320px; } .ccw-ask b { font-weight: 700; }
+.ccw-road { background: var(--green-soft); border-radius: 24px; display: flex; flex-direction: column; gap: 14px; padding: 20px 22px; }
+.ccw-where h2 { margin: 0 0 2px; } .ccw-host { display: grid; gap: 8px; } .ccw-other { flex: 0 1 220px; margin: 0; }
+.ccw-share { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
+.ccw-share.on { background: var(--ink); border-radius: 14px; color: #fff; padding: 10px 14px; }
+.ccw-dot { animation: ccw-pulse 1.6s ease-in-out infinite; background: var(--orange); border-radius: 50%; height: 12px; width: 12px; }
+@keyframes ccw-pulse { 50% { opacity: .35; } }
+.ccw-kept { margin: 0; }
+.ccw-tabs { margin: 22px 0 0; } .ccw-tabs + div, .ccw-tabs ~ div { margin-top: 18px; }
+.ccw-one { max-width: 760px; }
+.ccw-info { display: flex; gap: 10px; padding: 5px 0; } .ccw-info .e { flex: 0 0 24px; text-align: center; }
+.ccw-promise-edit { display: grid; gap: 0 14px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); } .ccw-promise-edit .cc-field { margin-bottom: 10px; }
+.ccw-promise-edit .cc-label { font-weight: 500; }
+.ccw-now { color: var(--green-d); display: block; font-weight: 700; } .ccw-here .bubble { background: var(--green) !important; border-color: var(--green-d) !important; box-shadow: 0 0 0 5px var(--green-soft); }
+.ccw-done .bubble { opacity: .55; } .ccw-done .ccw-now { color: var(--muted); font-weight: 500; }
+label.cc-field { display: block; }
+.ccw-stop-acts { align-items: center; display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; } .ccw-stop-acts .anvil-role-cc-link > button { font-size: 14px; min-height: 36px; }
+.ccw-note { align-items: flex-start; background: var(--sun-soft); border-radius: 16px; display: flex; gap: 12px; margin-top: 8px; padding: 10px 12px; } .ccw-note .t { flex: 1; min-width: 0; }
+.ccw-play { background: var(--orange-d); border: 0; border-radius: 50%; color: #fff; cursor: pointer; flex: 0 0 44px; font-size: 16px; height: 44px; } .ccw-play:hover { background: #C9470F; }
+.ccw-x { background: none; border: 0; border-radius: 10px; color: var(--muted); cursor: pointer; flex: 0 0 auto; font-size: 15px; min-height: 40px; min-width: 40px; } .ccw-x:hover { background: var(--bg-2); color: var(--ink); }
+.anvil-role-ccw-photos > div { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.ccw-photo { margin: 0; } .ccw-photo img { aspect-ratio: 4 / 3; border-radius: 16px; display: block; object-fit: cover; width: 100%; } .ccw-photo figcaption { align-items: center; display: flex; justify-content: space-between; }
+.ccw-file { cursor: pointer; } .ccw-file:focus-within { outline: 3px solid var(--green-d); outline-offset: 2px; }
+.ccw-rec { align-items: center; background: var(--bg-2); border-radius: 18px; display: flex; flex-wrap: wrap; gap: 12px; padding: 14px; } .ccw-rec.on { background: var(--orange-soft); }
+.ccw-rec-t { font: 700 1.5rem/1 var(--font-h); } .ccw-rec audio { flex: 1 1 200px; height: 44px; }
+.ccw-mine { align-items: end; } .ccw-perk { font-weight: 700; }
+.ccw-ticket { background: #fff; border: 1.5px dashed var(--line-2); border-radius: 14px; padding: 12px 16px; } .ccw-ticket summary { cursor: pointer; margin-top: 8px; }
+.ccw-line { display: flex; gap: 10px; padding: 4px 0; } .ccw-line b { min-width: 2.4em; } .ccw-ticket > .anvil-component .ccw-line { font-size: 1.1rem; }
+.ccw-pic { align-items: start; display: grid; gap: 20px; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); } .ccw-pic-frame { aspect-ratio: 4 / 5; background: var(--bg-2); border-radius: 18px; overflow: hidden; } .ccw-pic-frame img { display: block; width: 100%; } .ccw-pic p { overflow-wrap: anywhere; }
+@media (max-width: 640px) { .ccw-pic { grid-template-columns: minmax(0, 1fr); } .ccw-pic-frame { margin: auto; max-width: 240px; } }
+.ccw-sec { margin-bottom: 34px; } .ccw-sec-h { align-items: center; display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: space-between; margin: 10px 0 8px; } .ccw-sec-h h2, .ccw-sec-h h3 { margin: 0; } .ccw-sec h2 { font-size: 1.5rem; }
+.ccw-tpl { align-items: center; border-bottom: 1px solid var(--line-2); display: flex; gap: 14px; padding: 12px 0; } .ccw-tpl b { font-family: var(--font-h); font-size: 1.1rem; margin-right: 10px; }
+.ccw-sheet { display: grid; gap: 28px 48px; grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr); }
+.ccw-sheet-side { align-self: start; background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 20px; }
+.ccw-callrow { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 18px; } .ccw-callrow span { font-weight: 700; }
+.ccw-limit b { font: 800 2.2rem/1 var(--font-h); min-width: 1.4em; text-align: center; } .ccw-limit { border-bottom: 1px solid var(--line); margin-bottom: 12px; padding-bottom: 14px; }
+.ccw-city-cols { display: grid; gap: 24px 56px; grid-template-columns: 1fr 1fr; margin-top: 26px; } .ccw-city-cols h2 { font-size: 1.4rem; }
+.ccw-cityrow { align-items: center; border-bottom: 1px solid var(--line); display: flex; gap: 12px; min-height: 48px; } .ccw-cityrow .small { margin-left: auto; }
+@media (max-width: 900px) { .ccw-sheet, .ccw-city-cols { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) {
+  .ccw-with-city { padding-top: 176px; } .ccw-with-city h1, .ccw-with-city .facts, .ccw-with-city .cc-hero-pills { max-width: none; }
+  .ccw-map3d { bottom: auto; height: 172px; inset: 0 0 auto 0; width: 100%; }
+  .ccw-acts { width: 100%; } .ccw-tpl { flex-wrap: wrap; } .ccw-tpl .cc-grow { flex-basis: 100%; } .ccw-road { padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .ccw-dot { animation: none; } }

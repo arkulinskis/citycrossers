@@ -1,0 +1,17 @@
+<div class="cc-dlg">
+  <h2 class="cc-modal-title" anvil:dom-node="title"></h2>
+  <p class="cc-modal-sub" anvil:dom-node="sub"></p>
+  <div class="ccw-pic">
+    <div class="ccw-pic-frame"><img alt="" anvil:dom-node="img"></div>
+    <div>
+      <div class="cc-chips cc-mb" role="group" aria-label="Design" anvil:name="looks_part"><anvil-component type="RepeatingPanel" name="looks_panel" prop:item_template="CityCrossers.Items.Chip" prop:role='["contents"]'></anvil-component></div>
+      <p class="small" anvil:dom-node="link"></p>
+      <div class="cc-stack">
+        <anvil-component type="Button" name="share_button" prop:text="Share it" prop:role='["cc-btn", "block"]'></anvil-component><anvil-component type="Button" name="save_button" prop:text="Save the picture" prop:role='["cc-btn", "ghost", "block"]'></anvil-component><anvil-component type="Button" name="copy_button" prop:text="Copy the link" prop:role='["cc-btn", "ghost", "block"]'></anvil-component><anvil-component type="Button" name="off_button" prop:text="Switch this link off" prop:role='["cc-btn", "danger", "sm"]'></anvil-component>
+      </div>
+    </div>
+  </div>
+  <div class="cc-row end dlg-acts">
+    <anvil-component type="Button" name="close_button" prop:text="Close" prop:role='["cc-btn", "ghost"]'></anvil-component>
+  </div>
+</div>

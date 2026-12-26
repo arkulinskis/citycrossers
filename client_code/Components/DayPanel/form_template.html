@@ -1,0 +1,53 @@
+---
+custom_component: true
+properties: []
+toolbox_item:
+  title: Day panel
+  group: CityCrossers
+help_text: |
+  What matters on a walk page right now. Call show(walk); raises x-reload and x-day.
+---
+<div class="ccw-day">
+  <div class="ccw-call" anvil:name="call_box" role="status"><span class="e" anvil:dom-node="call_e" aria-hidden="true"></span>
+    <div><b anvil:dom-node="call_title"></b><p class="cc-m0" anvil:dom-node="call_note"></p></div></div>
+
+  <div class="ccw-ask" anvil:name="confirm_box" role="group" aria-label="Still coming?">
+    <div class="cc-grow"><b anvil:dom-node="confirm_title"></b> <span anvil:dom-node="confirm_sub"></span></div>
+    <anvil-component type="Button" name="confirm_yes_button" prop:text="Yes, see you there" prop:role='["cc-btn"]'></anvil-component><anvil-component type="Button" name="confirm_no_button" prop:text="Can’t make it" prop:role='["cc-btn", "ghost"]'></anvil-component>
+  </div>
+
+  <div class="ccw-road" anvil:name="road_box">
+    <div class="ccw-where"><h2 anvil:dom-node="where"></h2><p class="cc-m0" anvil:dom-node="where_sub"></p></div>
+    <div class="ccw-host" anvil:name="host_box">
+      <div class="cc-row"><anvil-component type="Button" name="next_button" prop:text="" prop:role='["cc-btn", "orange", "lg"]'></anvil-component><anvil-component type="Button" name="leaving_button" prop:text="" prop:role='["cc-btn", "ghost", "lg"]'></anvil-component>
+        <label class="ccw-other"><span class="sr-only">We are at another stop</span><anvil-component type="DropDown" name="stop_dd"></anvil-component></label></div>
+      <p class="small muted cc-m0" anvil:dom-node="host_hint">One tap at each stop. People joining partway see it, nobody else does.</p>
+    </div>
+    <div class="ccw-share" anvil:dom-node="share_row">
+      <span class="ccw-dot" anvil:dom-node="share_dot" aria-hidden="true"></span>
+      <span class="cc-grow small" anvil:dom-node="share_text"></span>
+      <anvil-component type="Button" name="share_button" prop:text="📍 Share our position" prop:role='["cc-btn", "ghost", "sm"]'></anvil-component><anvil-component type="Button" name="share_stop_button" prop:text="Stop sharing" prop:role='["cc-btn", "dark", "sm"]'></anvil-component>
+    </div>
+    <div class="ccw-auto" anvil:name="auto_box"><anvil-component type="CheckBox" name="auto_check" prop:text="Play voice notes by themselves when I reach a stop"></anvil-component>
+      <p class="small muted cc-m0">Needs your location, and this page open with the screen on. Your position stays on your phone. A tap at the stop always works.</p></div>
+  </div>
+
+  <div class="ccw-ask" anvil:name="walker_box">
+    <div class="cc-grow" anvil:dom-node="part_text"></div>
+    <anvil-component type="Button" name="part_button" prop:text="Join or leave partway" prop:role='["cc-btn", "ghost", "sm"]'></anvil-component><anvil-component type="Button" name="early_button" prop:text="Heading home early" prop:role='["cc-btn", "ghost", "sm"]'></anvil-component>
+  </div>
+
+  <div class="ccw-ask ccw-home" anvil:name="home_box">
+    <div class="cc-grow"><b anvil:dom-node="home_title"></b>
+      <p class="cc-m0" anvil:dom-node="home_who"></p>
+      <p class="small muted cc-m0" anvil:dom-node="home_note"></p></div>
+    <anvil-component type="Button" name="home_button" prop:text="I’m home safe" prop:role='["cc-btn"]'></anvil-component><anvil-component type="Button" name="home_undo_button" prop:text="Undo" prop:role='["cc-btn", "ghost", "sm"]'></anvil-component><anvil-component type="Button" name="ask_home_button" prop:text="Ask them in the app" prop:role='["cc-btn", "ghost"]'></anvil-component>
+  </div>
+
+  <div class="ccw-ask" anvil:name="kept_box" role="group" aria-label="Was the pace promise kept?">
+    <div class="cc-grow"><b>Was the pace promise kept?</b> <span>The host only sees a total, and only from three answers.</span></div>
+    <anvil-component type="Button" name="kept_yes_button" prop:text="Yes" prop:role='["cc-btn"]'></anvil-component><anvil-component type="Button" name="kept_mostly_button" prop:text="Mostly" prop:role='["cc-btn", "ghost"]'></anvil-component><anvil-component type="Button" name="kept_no_button" prop:text="No" prop:role='["cc-btn", "ghost"]'></anvil-component>
+  </div>
+  <p class="ccw-kept" anvil:dom-node="kept_total"></p>
+  <anvil-component type="Timer" name="timer" prop:interval="0"></anvil-component>
+</div>

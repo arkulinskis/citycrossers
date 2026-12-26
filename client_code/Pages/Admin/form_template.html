@@ -5,6 +5,7 @@
       <div anvil:name="admin_box">
         <h1 class="cc-h1">🛠️ Admin</h1>
         <p class="muted cc-lead cc-mb">Run the club: partner deals, places, safety and members.</p>
+        <anvil-component type="Button" name="sales_button" prop:text="Lifetime sales" prop:role='["cc-btn", "ghost", "sm"]'></anvil-component>
         <div class="cc-stat-row cc-admin-stats">
           <div class="cc-stat"><b anvil:dom-node="s_users"></b><span>members</span></div>
           <div class="cc-stat"><b anvil:dom-node="s_walks"></b><span anvil:dom-node="s_walks_l"></span></div>
@@ -38,6 +39,11 @@
               <label class="cc-field"><span class="cc-label">Code</span><anvil-component type="TextBox" name="d_code" prop:placeholder="e.g. CROSS15 (optional)"></anvil-component></label>
             </div>
             <div class="cc-field"><span class="cc-label">Valid until</span><anvil-component type="DatePicker" name="d_until" prop:format="%d %b %Y" prop:pick_time="false"></anvil-component></div>
+            <anvil-component type="CheckBox" name="d_partner" prop:text="This café pays to be a stop (walkers always see “Partner”)"></anvil-component>
+            <div class="cc-form-row">
+              <label class="cc-field"><span class="cc-label">Group perk (optional)</span><anvil-component type="TextBox" name="d_perk" prop:placeholder="e.g. a free pastry box"></anvil-component></label>
+              <label class="cc-field"><span class="cc-label">From how many people</span><anvil-component type="TextBox" name="d_min" prop:type="number" prop:placeholder="e.g. 6"></anvil-component></label>
+            </div>
             <anvil-component type="CheckBox" name="d_active" prop:text="Active (visible on the map)" prop:checked="true"></anvil-component>
             <div class="cc-mt"><anvil-component type="Button" name="save_deal_button" prop:text="Save deal" prop:role='["cc-btn", "orange", "block"]'></anvil-component></div>
           </div>

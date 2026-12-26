@@ -1,0 +1,21 @@
+<anvil-form layout="CityCrossers.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="cc-page">
+      <a href="#journey" class="small cc-back">← My journey</a>
+      <div class="cc-row between cc-page-head"><div><h1 class="cc-h1" anvil:dom-node="h"></h1>
+        <p class="muted cc-lead">The city in squares about 200 metres wide. One fills in when a walk you were on ran through it.</p></div>
+        <anvil-component type="Button" name="poster_button" prop:text="Make a poster" prop:role='["cc-btn", "ghost"]'></anvil-component></div>
+      <div class="cc-row between cc-mb"><div class="cc-chips" role="group" aria-label="Whose squares"><anvil-component type="RepeatingPanel" name="who_panel" prop:item_template="CityCrossers.Items.Chip" prop:role='["contents"]'></anvil-component></div>
+        <div class="cc-chips" role="group" aria-label="Colours"><anvil-component type="RepeatingPanel" name="skins_panel" prop:item_template="CityCrossers.Items.Chip" prop:role='["contents"]'></anvil-component></div></div>
+      <div class="cc-map-wrap"><anvil-component type="CityCrossers.Components.MapView" name="map_view"></anvil-component></div>
+      <p class="small muted cc-mt-sm" anvil:dom-node="honest"></p>
+      <div class="ccw-city-cols">
+        <section><h2>From your walks</h2><anvil-component type="RepeatingPanel" name="walks_panel" prop:item_template="CityCrossers.Items.CityRow"></anvil-component><p class="muted" anvil:name="walks_empty">Finish a walk and its squares appear here. <a href="#discover">Find a walk</a></p></section>
+        <section><div class="ccw-sec-h"><h2>From your GPX files</h2>
+          <label class="cc-btn ghost sm ccw-file"><span>Add a GPX file</span><input type="file" accept=".gpx,application/gpx+xml" class="sr-only" anvil:dom-node="file" anvil:on-dom:change="self.file_change"></label></div>
+          <anvil-component type="RepeatingPanel" name="files_panel" prop:item_template="CityCrossers.Items.CityRow"></anvil-component>
+          <p class="small muted">The file is read on your device and never sent. The first and last 300 metres are left out, and only the squares are kept. <span anvil:dom-node="free"></span></p></section>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

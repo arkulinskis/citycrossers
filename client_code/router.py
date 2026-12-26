@@ -8,6 +8,8 @@
     #walks[/tab]       my walks (upcoming, hosting, invites, pending, past)
     #people            connections          #u/<user id>            a walker's profile      #me     my profile
     #me/edit           edit my profile      #welcome                first-time profile set-up
+    #card/<token>      a friend card (shared as /b/<token>): the walk for a visitor, the walk page for a member
+    #toolkit           the organiser's toolkit          #city               the city crossing map
     #journey  #perks  #admin  #safety (also public)  #notifications
 The bare address opens #discover for members and #landing for visitors. Unknown addresses open #discover.
 Visitors asking for a member page see the landing page; the address is remembered and opened after they sign in.
@@ -45,6 +47,10 @@ def _pick(parts):
             state.after_login(route)  # Join / Log in on the public page come back to this walk
             from .Pages.WalkPublic import WalkPublic
             return WalkPublic, {"walk_id": arg}, None, "landing", "A walk · CityCrossers"
+        if head == "card" and arg:  # a friend card: the walk itself; after signing up it opens the walk page
+            state.after_login(route)
+            from .Pages.WalkPublic import WalkPublic
+            return WalkPublic, {"token": arg}, None, "landing", "Come for a walk? · CityCrossers"
         if head not in ("", "landing", "discover"):
             state.after_login(route)
         from .Pages.Landing import Landing
@@ -70,6 +76,19 @@ def _pick(parts):
     if head == "walk" and arg:
         from .Pages.WalkDetail import WalkDetail
         return WalkDetail, {"walk_id": arg}, "walks", "", "A walk · CityCrossers"
+    if head == "card" and arg:
+        wid = state.call("open_card", arg)
+        if wid is not state.FAIL:
+            replace_hash("walk/" + wid)
+            from .Pages.WalkDetail import WalkDetail
+            return WalkDetail, {"walk_id": wid}, "walks", "", "A walk · CityCrossers"
+        replace_hash("discover")
+    if head == "toolkit":
+        from .Pages.Toolkit import Toolkit
+        return Toolkit, {}, "walks", "", "Organiser toolkit · CityCrossers"
+    if head == "city":
+        from .Pages.CityMap import CityMap
+        return CityMap, {}, "journey", "", "My city map · CityCrossers"
     if head == "walks":
         from .Pages.MyWalks import MyWalks
         return MyWalks, {"tab": arg}, "walks", "", "My walks · CityCrossers"

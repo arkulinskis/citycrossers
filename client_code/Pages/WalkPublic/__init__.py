@@ -14,9 +14,10 @@ class WalkPublic(WalkPublicTemplate):
     (router remembers the address, state.want_join). Friends-only, missing and cancelled walks get a friendly page
     with a way to find open walks. Shell mode "landing": this page draws its own top bar and footer."""
 
-    def __init__(self, walk_id=None, **properties):
+    def __init__(self, walk_id=None, token=None, **properties):
         super().__init__(**properties)
-        self.walk_id = walk_id
+        self.walk_id, self.token = walk_id, token
+        self.route = "card/%s" % token if token else "walk/%s" % walk_id
         self.w = state.loose(None)
         self.mv = self.map_view.setup(height='340px')
         self.loading_box.visible = True
@@ -32,19 +33,24 @@ class WalkPublic(WalkPublicTemplate):
 
     # ------------------------------------------------------------ data
     def load(self):
-        res = state.call('public_walk', self.walk_id, quiet=True)
+        res = state.call('card_walk', self.token, quiet=True) if self.token else state.call('public_walk', self.walk_id, quiet=True)
         self.loading_box.visible = False
         if res is state.FAIL:
             return self.missing('📡', "We couldn't load this walk", "Check your connection and try again.", retry=True)
+        if not res and self.token:
+            return self.missing('👋', 'This card has stopped working',
+                                "A friend card works until the walk is over, or until the person who sent it switches it off. Other walks "
+                                "are waiting.")
         if not res:
             return self.missing('🔒', 'This walk is private, or no longer here',
                                 "Friends-only walks are for the host's connections and the people they invite. Got an "
                                 "invite? Log in, or join with the email address it was sent to, and it opens for you.")
         if res['status'] == 'cancelled':
             return self.missing('😢', 'This walk was cancelled',
-                                '“%s” was called off by the host. Plenty of other long walks with snack stops are '
-                                'waiting.' % res['title'])
+                                '“%s” was called off by the host.%s Plenty of other long walks with snack stops are waiting.'
+                                % (res['title'], ' “%s”' % res['call']['note'] if (res.get('call') or {}).get('note') else ''))
         self.w = res
+        self.walk_id = res['id']
         self.render()
 
     def missing(self, emoji, title, text, retry=False):
@@ -81,6 +87,15 @@ class WalkPublic(WalkPublicTemplate):
         state.text(d['f_pace'], '%s %s pace' % (pace[0], pace[1]))
         n = w['food_stops']
         state.text(d['f_food'], '🥐 %d food stop%s' % (n, '' if n == 1 else 's'))
+        state.text(d['p_kind'], '👋 A friend invites you' if self.token else '🌍 Public walk')
+        self.promise.show(w.get('promise'), w.get('wear'))
+        c = w.get('call')
+        self.call_box.visible = bool(c) and not done
+        if c and not done:
+            state.text(d['call_e'], '☀️' if c['do'] == 'go' else '🕘')
+            state.text(d['call_title'], 'The host says go' if c['do'] == 'go' else 'New time: %s%s' % (
+                ui.fmt_when(w['start']), ' (was %s)' % ui.fmt_when(c['was']) if c.get('was') else ''))
+            state.text(d['call_note'], c.get('note'))
         # who's going (a count only) and the join call
         left, going, maxw = w['spots_left'], w['going'], w['max_walkers']
         if done:
@@ -138,7 +153,7 @@ class WalkPublic(WalkPublicTemplate):
         if w and (w['is_past'] or w['status'] == 'completed'):
             return self._find()
         state.want_join(self.walk_id)
-        state.after_login('walk/%s' % self.walk_id)
+        state.after_login(self.route)
         if state.ask_login('signup'):
             router.after_sign_in()
         else:
@@ -151,7 +166,7 @@ class WalkPublic(WalkPublicTemplate):
             router.after_sign_in()
 
     def _login(self):
-        state.after_login('walk/%s' % self.walk_id)
+        state.after_login(self.route)
         if state.ask_login('login'):
             router.after_sign_in()
 

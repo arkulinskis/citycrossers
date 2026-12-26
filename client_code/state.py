@@ -152,6 +152,10 @@ def call(fn, *args, quiet=False, **kwargs):
             if ask_login():
                 return call(fn, *args, quiet=quiet, **kwargs)
             return FAIL
+        if "LIFETIME_REQUIRED" in msg:  # a free limit of the one-time unlock (the server decides)
+            from . import lifetime
+            lifetime.offer()
+            return FAIL
         if not quiet:
             toast(msg or "Something went wrong. Try again?", "error")
         return FAIL

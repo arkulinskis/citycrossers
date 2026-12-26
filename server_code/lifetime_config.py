@@ -10,11 +10,18 @@ Written by tools/lifetime_rollout.py from APP_MAKER/money/lifetime/plan.json; ed
 """
 APP_NAME = "CityCrossers"
 FREE = [
-    "Every paid feature, for good",
+    "Every walk: joining, hosting, planning, chat and waitlists",
+    "Pace promise, weather call, live stop times and home safe",
+    "Voice notes, group orders, shared pictures and friend cards",
+    "The organiser toolkit with 3 saved templates",
+    "Your city map with 5 GPX files, and the cream recap picture",
 ]
 PAID = [
-    "Every paid feature, for good",
+    "As many walk templates as you host (up to 60)",
+    "As many GPX files as you have on your city map (up to 200)",
+    "Four more recap picture designs",
+    "Three more map colours and your city as a poster",
 ]
-PRICE = 34
+PRICE = 9
 CAPS = {}
 FREE_CAPS = {}

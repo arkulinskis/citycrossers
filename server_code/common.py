@@ -164,7 +164,8 @@ def local_start(w, fallback=None):
   name, off = walk_tz(w, fallback)
   if off is None:
     return start, 'UTC'
-  return start + timedelta(minutes=off), tz_label(name, off)
+  # a stored datetime keeps the offset it was saved with, so go to UTC before adding the walk's own offset
+  return start.astimezone(anvil.tz.tzutc()) + timedelta(minutes=off), tz_label(name, off)
 
 
 def fmt_local(w, fallback=None, long=False):
