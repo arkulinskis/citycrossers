@@ -1221,3 +1221,4 @@ label.cc-field { display: block; }
 @media (max-width: 860px) { .cc-header { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg); } }
 .lifetime-offer .ui-stack { display: grid; gap: 10px; } .lifetime-offer .anvil-role-stat-num { font: 800 40px/1 var(--font-h); letter-spacing: -.03em; }
 .lifetime-offer .anvil-role-fine-print { color: var(--ink-2); font-size: 15px; } .lifetime-offer .ui-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+@media (max-width: 700px) { .cc-walk-hero > .emo { font-size: 46px; right: 12px; top: 8px; } .cc-hero-pills { padding-right: 52px; } }

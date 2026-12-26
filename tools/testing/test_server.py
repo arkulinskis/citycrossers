@@ -245,6 +245,15 @@ assert call("weather_call", wid2, "cancel", None, "Ice") == "cancel"
 as_user(admin)
 ov = call("admin_overview")
 assert {"stats", "deals", "places", "reports", "users", "perks"} <= set(ov)
+# a partner café's deal: only an admin saves it, and the partner mark and group perk come back with it
+deal = {"place_id": ov["places"][0]["id"], "title": "Buns for the table", "is_partner": True, "group_min": "4", "group_perk": "A plate of buns"}
+did = call("admin_save_deal", deal)
+row = next(d for d in call("admin_overview")["deals"] if d["id"] == did)
+assert row["partner"] and row["group_min"] == 4 and row["group_perk"] == "A plate of buns", row
+assert fails("admin_save_deal", dict(deal, group_min="lots"))
+as_user(eve)
+assert fails("admin_save_deal", deal)
+as_user(admin)
 call("admin_clear_demo")
 assert call("admin_overview")["stats"]["demo_rows"] == 0
 

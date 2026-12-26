@@ -33,11 +33,12 @@ class MapView(object):
         self.map = state.loose(None)  # a Leaflet map once start() ran
         self.layers = {}
         self._queue = []
+        self._late = state.loose(None)  # a fit asked for while the map had no size yet
         self._dom = el
 
     def start(self):
         if self.map is not None:
-            window.setTimeout(lambda: self.map.invalidateSize(), 150)
+            window.setTimeout(self._nudge, 150)
             return
         L = getattr(window, "L", None)
         if L is None:
@@ -53,8 +54,14 @@ class MapView(object):
         for fn in queued:
             fn()
         # Leaflet needs a nudge when it appears inside animated containers (dialogs, tabs)
-        window.setTimeout(lambda: self.map.invalidateSize(), 250)
-        window.setTimeout(lambda: self.map.invalidateSize(), 700)
+        window.setTimeout(self._nudge, 250)
+        window.setTimeout(self._nudge, 700)
+
+    def _nudge(self):
+        self.map.invalidateSize()
+        if self._late is not None and self.map.getSize().x > 0:
+            go, self._late = self._late, None
+            go()
 
     def _clicked(self, e):
         if self.on_click:
@@ -142,6 +149,8 @@ class MapView(object):
             if len(pts) == 1:
                 self.map.setView(pts[0], max_zoom)
             else:
+                # On a part of the page that isn't shown yet the map is 0 wide, and Leaflet would zoom into the middle
+                self._late = go if self.map.getSize().x == 0 else None
                 self.map.fitBounds(pts, {'padding': [padding, padding], 'maxZoom': max_zoom})
         self.when_ready(go)
 
