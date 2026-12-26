@@ -1218,7 +1218,7 @@ native_deps:
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin></script>
     <link rel="stylesheet" href="_/theme/icons.css?v=8f508d76cd">
-    <link rel="stylesheet" href="_/theme/app.css?v=019ed1b0d4">
+    <link rel="stylesheet" href="_/theme/app.css?v=4986b4b13f">
     <script src="_/theme/app-kit.js?v=21cd7c4f18"></script>
     <script src="_/theme/cc.js?v=d9ba8e1ad4"></script>
     <link rel="icon" type="image/svg+xml" href="_/theme/logo.svg">

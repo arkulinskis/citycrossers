@@ -71,7 +71,7 @@ class Picture(PictureTemplate):
 
     def _draw(self):
         lock = lifetime.badge()
-        self.looks_panel.items = [{"key": k, "label": label + (" · " + lock if lock and k != "cream" else ""), "on": k == self.look} for k, label in LOOKS]
+        self.looks_panel.items = [{"key": k, "label": label + (" 🔒" if lock and k != "cream" else ""), "on": k == self.look} for k, label in LOOKS]
         try:
             self.pic = window.ccw.card(json.dumps(self._spec()))
         except Exception as e:

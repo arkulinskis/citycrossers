@@ -1230,3 +1230,4 @@ label.cc-field { display: block; }
   .cc-tabs-row > a.cc-btn { display: none; }
   .cc-alert { flex-wrap: wrap; } .cc-alert > .cc-grow { flex: 1 1 calc(100% - 60px); }
 }
+.ccw-tabs { margin-bottom: 18px; } .ccw-tabs ~ div { margin-top: 0; }

@@ -157,6 +157,14 @@ def _home_open(w):
   return w['status'] in ACTIVE and w['start'] is not None and aware(w['start']) <= now()
 
 
+def _home_time(w):
+  """Is it time to offer the home-safe tap to everyone? After the roll call, at the last stop, or past the planned end."""
+  if w['status'] == 'completed':
+    return True
+  p, spots = _progress(w), spot_keys(planned_stops(w))
+  return bool(p and spots and p['spot'] == spots[-1]) or now() >= aware(w['start']) + timedelta(minutes=w['duration_min'] or 0)
+
+
 def day_dict(w, u, my, is_host):
   """What the walk page needs about today, cut to what this person may see (part of get_walk)."""
   inside = bool(is_host or (my is not None and my['status'] == 'going'))
@@ -177,6 +185,12 @@ def day_dict(w, u, my, is_host):
     if _home_open(w):
       d['home'] = [{'id': rid(m['user']), 'name': public_name(m['user']), 'safe': bool(col(m, 'home_safe_at')),
                     'early': bool(col(m, 'left_early_at'))} for m in others]
+      if not _home_time(w):  # still walking: only the people who already headed home
+        d['home'] = [h for h in d['home'] if h['early'] or h['safe']]
+    d['home_open'] = d['home_open'] and bool(d.get('home'))
+  elif d['home_open'] and not (_home_time(w) or d['left_early'] or d['home_safe']):
+    d['home_open'] = False
+  if is_host:
     said = [col(m, 'promise_kept') for m in others if col(m, 'promise_kept')]
     if w['status'] == 'completed':
       d['kept'] = ({'n': len(said), 'yes': said.count('yes'), 'mostly': said.count('mostly'), 'no': said.count('no')}

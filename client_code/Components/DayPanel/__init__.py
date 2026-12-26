@@ -172,7 +172,7 @@ class DayPanel(DayPanelTemplate):
 
     def _kept(self, day, on):
         k, text = day.get("kept"), ""
-        if on and k:
+        if on and k and k["n"]:
             if "yes" in k:
                 text = "Your pace promise: %d said kept, %d mostly, %d not kept." % (k["yes"], k["mostly"], k["no"])
             else:

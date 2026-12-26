@@ -183,7 +183,9 @@ voice = live["notes"][0]["url"].rsplit("/", 1)[1]
 assert X.walk_media(voice).status == 200
 call("order_item", wid, spots[1], "Flat white"); r = call("group_order", wid, spots[1])
 assert r["mine"] == "Flat white" and r["lines"] == [] and fails("order_item", wid, spots[0], "x")
+assert not call("walk_live", wid)["day"]["home_open"], "still walking: no home-safe question yet"
 call("home_safe", wid)
+assert call("walk_live", wid)["day"]["home_open"]
 for p in (stranger, cleo):   # never joined; left
     as_user(p)
     d = call("get_walk", wid)
