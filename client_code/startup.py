@@ -14,4 +14,6 @@ if state.logged_in():
     me = state.call("get_me", quiet=True)
     state.set_me(None if me is state.FAIL else me)
     legal.refresh_soon()
+from . import lifetime  # one-time unlock: free until the App Secret stripe_secret_key is set
+lifetime.handle_return()
 router.start()

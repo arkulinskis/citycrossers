@@ -4,6 +4,7 @@ Landmarks are real public places in London; cafés and food spots are fictional.
 Everything created here is flagged is_demo=True and can be removed from the Admin page.
 """
 from datetime import date, timedelta, datetime
+from typing import Any
 
 import anvil.tz
 import anvil.tables as tables
@@ -76,6 +77,11 @@ PERKS = [
   ("🥐", "Pastry passport", "Five bakery stamps for five free pastries along popular routes.", 500),
   ("🎟️", "Big Crossing early access", "First dibs on our seasonal 30 km group crossings.", 600),
 ]
+
+PROMISES = {  # what the demo hosts state; the others show "not stated", as a real walk would
+  "Canal Crawl: Little Venice → Limehouse": {'breaks': '5', 'stairs': 'few', 'toilets': 'some', 'regroup': 'yes', 'sweeper': 'yes', 'groups': 'two'},
+  "South Bank Pastry Pilgrimage": {'breaks': '3', 'stairs': 'none', 'toilets': 'every', 'regroup': 'yes'},
+}
 
 DEALS = [
   ("Kettle & Crumb", "15% off for CityCrossers", "Show the app at the counter on walk days.", 15, "CROSS15"),
@@ -195,6 +201,10 @@ def seed_demo(force=False):
       max_walkers=spec['max_walkers'], visibility='public', status='completed' if spec.get('completed') else 'planning',
       vibe=spec['vibe'], tags=spec['tags'], approval_required=spec['approval'], city='London', meeting_note='',
       created=t, updated=t, is_demo=True, completed_at=t if spec.get('completed') else None)
+    promise = PROMISES.get(spec['title'])
+    if promise:
+      set_col(w, 'promise', promise)
+      set_col(w, 'wear', "Comfy shoes you have worn before, a light rain layer, a full water bottle.")
     pts = []
     for i, (pname, kind) in enumerate(spec['stops']):
       p = places[pname]
@@ -249,8 +259,12 @@ def seed_demo(force=False):
                                entry_date=date.today() - timedelta(days=9), km=km, created=t)
 
   for pname, title, desc, pct, code in DEALS:
-    app_tables.discounts.add_row(place=places[pname], title=title, description=desc, percent=pct, code=code,
-                                 valid_until=date.today() + timedelta(days=60), active=True, created=t)
+    d = app_tables.discounts.add_row(place=places[pname], title=title, description=desc, percent=pct, code=code,
+                                     valid_until=date.today() + timedelta(days=60), active=True, created=t)
+    if pname == "Second Breakfast Club":  # an example partner stop: the pages say "Demo" because the place is one
+      set_col(d, 'is_partner', True)
+      set_col(d, 'group_min', 4)
+      set_col(d, 'group_perk', "A basket of pastries for the table")
   return f"Loaded {len(PLACES)} places, {len(USERS)} demo walkers and {len(walks)} walks."
 
 
@@ -277,6 +291,13 @@ def clear_demo():
     if invites is not None:
       for r in invites.search(walk=w):
         r.delete()
+    for name in ('walk_photos', 'walk_notes', 'walk_orders', 'walk_cards'):
+      tbl: Any = getattr(app_tables, name, None)
+      for r in (tbl.search(walk=w) if tbl is not None else []):
+        r.delete()
+    templates: Any = getattr(app_tables, 'walk_templates', None)
+    for r in (templates.search(source=w) if templates is not None else []):
+      r['source'] = None
     for r in app_tables.walks.search(repeat_of=w) if _has_repeat() else []:
       r['repeat_of'] = None
     for tbl in (app_tables.notifications, app_tables.reviews, app_tables.journal, app_tables.reports):

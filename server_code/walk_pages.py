@@ -77,15 +77,26 @@ def event_ld(s, w, url, image):
   return ld
 
 
-def render(walk_id):
-  """The whole HTML page for /w/<walk_id> (also called by the server tests)."""
+def render(walk_id, token=None):
+  """The whole HTML page for /w/<walk_id>, or for a friend card /b/<token> (also called by the server tests)."""
   o = _origin()
-  w = by_id(app_tables.walks, walk_id)
-  s = public_summary(w)
+  if token is not None:
+    from . import api_cards
+    w, s = api_cards.card_view(token)
+  else:
+    w = by_id(app_tables.walks, walk_id)
+    s = public_summary(w)
   image = o + '/_/theme/og-image.png'
   safe_id = ''.join(ch for ch in str(walk_id or '') if ch.isalnum() or ch in '_-')[:40]
   target = '/#walk/' + (rid(w) if w is not None else safe_id)
-  if s is not None:
+  if token is not None:
+    safe = ''.join(ch for ch in str(token) if ch.isalnum() or ch in '_-')[:40]
+    target = '/#card/' + safe
+  if s is not None and token is not None:  # a private link: a preview for the chat it is sent in, nothing for search engines
+    title, desc = card_text(s, w)
+    url, ld, robots = o + '/b/' + safe, '', 'noindex, nofollow'
+    page_title = '%s · CityCrossers' % title
+  elif s is not None:
     title, desc = card_text(s, w)
     url = o + '/w/' + s['id']
     ld = json.dumps(event_ld(s, w, url, image), ensure_ascii=False).replace('</', '<\\/')
@@ -126,6 +137,11 @@ def render(walk_id):
           '<p><a href="%s" style="background:#0E8A5D;color:#fff;padding:12px 20px;border-radius:999px;'
           'text-decoration:none;font-weight:700">Open the walk</a></p></body></html>') % (e(title), e(desc), e(target))
   return ''.join(head) + body
+
+
+def card_page(token):
+  return anvil.server.HttpResponse(200, anvil.BlobMedia('text/html; charset=utf-8', render('', token=token).encode('utf-8')),
+                                   headers={'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'})
 
 
 def _page(walk_id):

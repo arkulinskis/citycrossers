@@ -6,7 +6,7 @@ import anvil.tables as tables
 import anvil.tables.query as q
 from anvil.tables import app_tables
 
-from .common import require_admin, rid, by_id, now, user_card, notify, PLACE_KINDS
+from .common import require_admin, rid, by_id, now, user_card, notify, set_col, PLACE_KINDS
 from .serial import discount_dict, place_dict
 from . import seed
 
@@ -61,6 +61,12 @@ def admin_save_deal(data):
   fields: dict = dict(place=place, title=title[:80], description=(data.get('description') or '').strip()[:500],
                 percent=pct, code=(data.get('code') or '').strip().upper()[:24], valid_until=data.get('valid_until'),
                 active=bool(data.get('active', True)))
+  try:
+    group_min = max(2, min(40, int(data.get('group_min')))) if data.get('group_min') not in (None, '') else None
+  except (TypeError, ValueError):
+    raise Exception("The smallest group should be a whole number.")
+  extra = {'is_partner': bool(data.get('is_partner')), 'group_min': group_min,
+           'group_perk': (data.get('group_perk') or '').strip()[:120]}
   d = by_id(app_tables.discounts, data.get('id')) if data.get('id') else None
   if d is None:
     d = app_tables.discounts.add_row(created_by=admin, created=now(), **fields)
@@ -72,6 +78,8 @@ def admin_save_deal(data):
         notify(r['user'], 'deal', f"🏷️ New deal at {place['name']}: {title}", link='map')
   else:
     d.update(**fields)
+  for k, v in extra.items():
+    set_col(d, k, v)
   return rid(d)
 
 

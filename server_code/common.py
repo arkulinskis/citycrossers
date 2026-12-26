@@ -103,6 +103,15 @@ def set_col(row, name, value):
     return False
 
 
+def need_col(row, name, value):
+  """Write a newer column the feature can't do without: a clear message instead of a silent loss."""
+  try:
+    row[name] = value
+  except Exception as e:
+    print("need_col %s failed: %r" % (name, e))
+    raise Exception("This part isn't switched on yet. Please try again later.")
+
+
 # ---------------------------------------------------------------- walk time zones
 # Walks store the host's time zone (tz_name, an IANA name like "America/Toronto") and its offset from UTC at the
 # walk's start (tz_offset, minutes east of UTC), both sent by the host's browser when the walk is saved. That is
@@ -170,13 +179,34 @@ def fmt_local(w, fallback=None, long=False):
 
 # ---------------------------------------------------------------- users
 
+NO_NAME = 'Walker'
+
+
+def _name_from_email(email):
+  """What older versions stored as the name when none was typed: 'jo.smith@...' became 'Jo Smith'."""
+  return (email or '').split('@')[0].replace('.', ' ').replace('_', ' ').title()[:40]
+
+
+def name_hidden(u):
+  """True when the stored name was built from the email address by an older version (and the person never saved it
+  themselves since): others see "Walker" until they choose a name."""
+  n = (u['display_name'] or '').strip()
+  if not n or n == NO_NAME:
+    return True
+  return bool(u['email']) and n.lower() == _name_from_email(u['email']).lower() and not col(u, 'name_typed')
+
+
+def public_name(u):
+  """The name other people see: the one the person typed, or 'Walker'. Use this wherever a name leaves the server."""
+  return NO_NAME if u is None or name_hidden(u) else u['display_name'].strip()
+
+
 def ensure_defaults(u):
   ch = {}
   if u['points'] is None: ch['points'] = 0
   if u['lifetime_points'] is None: ch['lifetime_points'] = 0
   if not u['display_name']:
-    base = (u['email'] or 'Walker').split('@')[0]
-    ch['display_name'] = base.replace('.', ' ').replace('_', ' ').title()[:40]
+    ch['display_name'] = NO_NAME  # never the email address: other walkers see this
   if not u['avatar_color']: ch['avatar_color'] = random.choice(AVATAR_COLORS)
   if u['discoverable'] is None: ch['discoverable'] = True
   if u['email_notifications'] is None: ch['email_notifications'] = True
@@ -239,7 +269,7 @@ def user_card(u):
   """Public-safe summary of a user (never includes email or emergency contact)."""
   if u is None:
     return None
-  name = u['display_name'] or 'Walker'
+  name = public_name(u)
   return {
     'id': rid(u), 'name': name, 'initials': initials(name),
     'headline': u['headline'] or '', 'avatar': u['avatar'],
@@ -352,6 +382,27 @@ def route_stats(points, pace):
   brk = [BREAK_MIN.get(p.get('kind'), 0) for p in points]
   walking = km / speed * 60
   return round(km, 1), int(round(walking + sum(brk))), len([b for b in brk if b]), sum(brk)
+
+
+def spot_keys(stops):
+  """A steady key for each planned stop: its place on the map ('51.52220,-0.18280', then '#2' when the route comes back
+  to the same point). Saving a walk makes new stop rows, so voice notes, orders and progress hold on to these."""
+  seen: dict = {}
+  out = []
+  for s in stops:
+    k = '%.5f,%.5f' % (s['lat'], s['lng'])
+    seen[k] = seen.get(k, 0) + 1
+    out.append(k if seen[k] == 1 else '%s#%d' % (k, seen[k]))
+  return out
+
+
+def part_of_route(stops, m):
+  """The planned stops someone walked: all of them, or from where they joined to where they left."""
+  keys = spot_keys(stops)
+  a, b = col(m, 'join_spot'), col(m, 'leave_spot')
+  i = keys.index(a) if a in keys else 0
+  j = keys.index(b) if b in keys else len(keys) - 1
+  return stops[i:j + 1] if j > i else stops
 
 
 def membership(walk, user):

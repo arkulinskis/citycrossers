@@ -4,7 +4,7 @@ from datetime import date
 import anvil.tables.query as q
 from anvil.tables import app_tables
 
-from .common import (rid, user_card, aware, now, membership, going_count, match_score, BREAK_MIN)
+from .common import (rid, col, user_card, aware, now, membership, going_count, match_score, BREAK_MIN)
 
 
 def active_discounts(place):
@@ -22,7 +22,9 @@ def active_discounts(place):
 def discount_dict(d, include_place=True):
   res = {'id': rid(d), 'title': d['title'] or '', 'description': d['description'] or '',
          'percent': d['percent'], 'code': d['code'] or '', 'valid_until': d['valid_until'],
-         'active': bool(d['active'])}
+         'active': bool(d['active']), 'partner': bool(col(d, 'is_partner')), 'group_min': col(d, 'group_min'),
+         'group_perk': col(d, 'group_perk') or '',
+         'demo': bool(d['place'] is not None and d['place']['is_demo'])}
   if include_place:
     p = d['place']
     res['place'] = {'id': rid(p), 'name': p['name'], 'kind': p['kind'], 'lat': p['lat'], 'lng': p['lng']} if p else None

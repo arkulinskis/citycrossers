@@ -12,7 +12,8 @@ import anvil.tables as tables
 import anvil.tables.query as q
 from anvil.tables import app_tables
 
-from .common import by_id, rid, now, aware, going_count, level_info, initials, col, edition_of, BREAK_MIN
+from . import api_day, api_media
+from .common import public_name, by_id, rid, now, aware, going_count, level_info, initials, col, edition_of, BREAK_MIN
 
 FOOD = ('cafe', 'food', 'treat')
 
@@ -21,7 +22,7 @@ def slim_host(u):
   """A host as strangers see them: first name, initials, colour, photo, level, walks, verified. No id, no email."""
   if u is None:
     return None
-  name = (u['display_name'] or 'Walker').strip() or 'Walker'
+  name = public_name(u)
   return {'name': name.split()[0], 'initials': initials(name), 'avatar_color': u['avatar_color'] or '#17A673',
           'avatar': u['avatar'], 'level': level_info(u['lifetime_points']), 'walks_count': u['walks_count'] or 0,
           'verified': bool(u['verified'])}
@@ -32,9 +33,9 @@ def _stops(w):
                 key=lambda s: s['position'] or 0)
 
 
-def public_summary(w, with_stops=True):
-  """The public view of a public walk (None for anything else)."""
-  if w is None or w['visibility'] != 'public':
+def public_summary(w, with_stops=True, card=False):
+  """The public view of a public walk (None for anything else; card=True: a friend card opens a friends-only walk too)."""
+  if w is None or (w['visibility'] != 'public' and not card):
     return None
   start = aware(w['start'])
   going = going_count(w)
@@ -51,6 +52,8 @@ def public_summary(w, with_stops=True):
     'is_past': bool(start and start < now()), 'edition': edition_of(w),
     'tz_name': col(w, 'tz_name'), 'tz_offset': col(w, 'tz_offset'),
     'host': slim_host(w['host']),
+    'promise': col(w, 'promise') or {}, 'wear': col(w, 'wear') or '', 'call': api_day.call_dict(w),
+    'on_road': api_day.phase(w) == 'road', 'voice_notes': api_media.note_count(w),
   }
   if with_stops:
     res['stops'] = [{'name': s['name'] or 'Stop', 'kind': s['kind'] or 'rest', 'lat': s['lat'], 'lng': s['lng'],

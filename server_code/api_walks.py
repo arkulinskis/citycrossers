@@ -2,6 +2,7 @@
 import hashlib
 import time
 from datetime import timedelta
+from typing import Any
 
 import anvil.server
 import anvil.email
@@ -11,12 +12,11 @@ from anvil.tables import app_tables
 
 from .common import (current_user, rid, by_id, now, aware, user_card, notify, award, membership,
                      going_count, are_friends, friends_of, route_stats, co_walker_ids, match_score,
-                     col, set_col, clean_tz, fmt_local, show_up, edition_of, PACES, STOP_KINDS)
+                     public_name, spot_keys, part_of_route, col, set_col, clean_tz, fmt_local, show_up, edition_of, PACES, STOP_KINDS)
 from .serial import walk_summary, stop_dict, planned_stops, active_discounts
-from . import seed
+from . import api_day, api_media, seed
 
 ACTIVE = ('planning', 'confirmed')
-CONFIRM_WINDOW = timedelta(hours=48)   # "Still in?" shows to people going this long before the start
 EMAIL_INVITES_PER_DAY = 10             # email invites one walker can send in a rolling 24 hours
 EMAILS_PER_ADDRESS_PER_DAY = 2         # emails one address can get from anyone in 24 hours
 INVITE_SENT = "Invite sent! If they join, you'll see them in the crew."
@@ -43,6 +43,9 @@ def _can_view(w, u):
   if w['visibility'] == 'public' or w['host'] == u or u['is_admin']:
     return True
   m = membership(w, u)
+  if m and m['status'] == 'card':  # opened a friend card: only while the card would still work
+    from . import api_cards
+    return not api_cards.over(w) or are_friends(u, w['host'])
   if m and m['status'] not in ('passed',):
     return True
   return are_friends(u, w['host'])
@@ -134,9 +137,9 @@ def _invite_users(w, inviter, user_ids, message=None):
     if m and m['status'] in ('going', 'invited', 'requested', 'waitlist'):
       continue
     _set_member(w, target, 'invited', invited_by=inviter)
-    notify(target, 'invite', message or f"{inviter['display_name']} invited you on “{w['title']}”. Snacks included.",
+    notify(target, 'invite', message or f"{public_name(inviter)} invited you on “{w['title']}”. Snacks included.",
            link='walk/' + rid(w), walk=w, from_user=inviter,
-           email_subject=f"{inviter['display_name']} invited you on a long walk 🥾")
+           email_subject=f"{public_name(inviter)} invited you on a long walk 🥾")
     n += 1
   return n
 
@@ -207,8 +210,9 @@ def _log_invite(u, w, h):
       return
   except Exception as e:
     print("email_invites log failed: %r" % (e,))
-  sent = [x for x in (anvil.server.session.get('cc_email_invites') or []) if x > time.time() - 86400]
-  anvil.server.session['cc_email_invites'] = sent + [time.time()]
+  session: Any = anvil.server.session
+  sent = [x for x in (session.get('cc_email_invites') or []) if x > time.time() - 86400]
+  session['cc_email_invites'] = sent + [time.time()]
 
 
 def _claim_email_invite(w, u):
@@ -230,26 +234,44 @@ def _claim_email_invite(w, u):
 
 # ---------------------------------------------------------------- create / edit
 
+def _set_plan(w, data):
+  """The host's own words about the walk: the pace promise, what to wear and when "Still in?" goes out."""
+  if 'promise' in data:
+    set_col(w, 'promise', api_day.clean_promise(data.get('promise')))
+  if 'wear' in data:
+    set_col(w, 'wear', (data.get('wear') or '').strip()[:200])
+  if 'remind_h' in data:
+    set_col(w, 'remind_h', api_day.clean_hours(data.get('remind_h')))
+  if 'remind_text' in data:
+    set_col(w, 'remind_text', (data.get('remind_text') or '').strip()[:200])
+
+
 @anvil.server.callable(require_user=True)
 def create_walk(data):
   """data: the editor's fields + stops, invite_ids, tz_name/tz_offset (the host's browser), and for "Host again"
   copy_of (the walk it repeats) + invite_crew (invite the people who went last time; only when I hosted it)."""
-  u = current_user()
+  return make_walk(current_user(), data)
+
+
+def make_walk(u, data):
+  """create_walk's work (also used when a host posts a saved template)."""
   _require_pledge(u)
   fields, stops = _clean_walk_data(data)
   w = app_tables.walks.add_row(host=u, status='planning', created=now(), updated=now(), is_demo=False, **fields)
   _set_tz(w, data)
+  _set_plan(w, data)
   _save_stops(w, stops, u)
   _recompute(w)
   _set_member(w, u, 'going', role='host')
   award(u, 10, f"Planned “{w['title']}”")
   src = by_id(app_tables.walks, data.get('copy_of')) if data.get('copy_of') else None
   if src is not None and src['host'] == u:
+    api_media.copy_notes(src, w)
     set_col(w, 'repeat_of', src)  # a weekly series: the walk page shows "edition N"
     if data.get('invite_crew'):
       crew = [rid(m['user']) for m in app_tables.walk_members.search(walk=src, status='going')
               if m['user'] is not None and m['user'] != u]
-      _invite_users(w, u, crew, message=f"{u['display_name']} is hosting “{w['title']}” again and saved you a "
+      _invite_users(w, u, crew, message=f"{public_name(u)} is hosting “{w['title']}” again and saved you a "
                                         f"spot from last time. Coming? 🔁")
   _invite_users(w, u, data.get('invite_ids'))
   return rid(w)
@@ -283,6 +305,8 @@ def walk_copy(walk_id):
     'city': w['city'] or '', 'meeting_note': (w['meeting_note'] or '') if is_host else '',
     'stops': [{'name': s['name'] or 'Stop', 'kind': s['kind'] or 'rest', 'lat': s['lat'], 'lng': s['lng'],
                'place_id': rid(s['place']) if s['place'] else None, 'note': s['note'] or ''} for s in planned_stops(w)],
+    'promise': col(w, 'promise') or {}, 'wear': (col(w, 'wear') or '') if is_host else '',
+    'remind_h': api_day.hours(w), 'remind_text': (col(w, 'remind_text') or '') if is_host else '',
     'crew': crew, 'edition_next': edition_of(w) + 1 if is_host else 1,
   }
 
@@ -297,10 +321,14 @@ def update_walk(walk_id, data):
   fields, stops = _clean_walk_data(data, partial=True)
   if fields['max_walkers'] < going_count(w):
     fields['max_walkers'] = going_count(w)
+  if fields['start'] != aware(w['start']) and api_day.call_dict(w):
+    set_col(w, 'weather_call', None)  # a new time from the planner replaces the last weather call
   w.update(**fields)
   _set_tz(w, data)
+  _set_plan(w, data)
   _save_stops(w, stops, u)
   _recompute(w)
+  _promote_waitlist(w)  # a bigger group: the waitlist moves up
   _invite_users(w, u, data.get('invite_ids'))
   for m in app_tables.walk_members.search(walk=w, status='going'):
     if m['user'] != u:
@@ -318,7 +346,8 @@ def get_walk_for_edit(walk_id):
     'id': rid(w), 'title': w['title'], 'description': w['description'] or '', 'start': aware(w['start']),
     'pace': w['pace'], 'visibility': w['visibility'], 'max_walkers': w['max_walkers'], 'vibe': w['vibe'],
     'tags': list(w['tags'] or []), 'approval_required': bool(w['approval_required']), 'city': w['city'] or '',
-    'meeting_note': w['meeting_note'] or '',
+    'meeting_note': w['meeting_note'] or '', 'promise': col(w, 'promise') or {}, 'wear': col(w, 'wear') or '',
+    'remind_h': api_day.hours(w), 'remind_text': col(w, 'remind_text') or '',
     'stops': [stop_dict(s, u) for s in planned_stops(w)],
     'invited_ids': [rid(m['user']) for m in app_tables.walk_members.search(walk=w)
                     if m['user'] is not None and m['status'] in ('invited', 'going')],
@@ -331,6 +360,7 @@ def get_walk_for_edit(walk_id):
 def get_walk(walk_id):
   u = current_user()
   w = _get_walk(walk_id)
+  api_media.sweep()
   _claim_email_invite(w, u)
   if not _can_view(w, u):
     raise Exception("This walk is for the host's friends only.")
@@ -341,6 +371,7 @@ def get_walk(walk_id):
   members = list(app_tables.walk_members.search(walk=w))
   groups = {'going': [], 'requested': [], 'invited': [], 'waitlist': []}
   walkers = confirmed = 0
+  plan_names = api_day.spot_names(w)
   for m in members:
     if m['user'] is None or m['status'] not in groups:
       continue
@@ -353,6 +384,8 @@ def get_walk(walk_id):
         confirmed += 1
         if hostish:
           card['confirmed'] = True  # ✓ next to their name, for the host
+    if is_host and m['status'] == 'going':
+      card.update(api_day.partway(m, plan_names))
     if hostish and m['status'] in ('requested', 'waitlist'):
       su = show_up(m['user'])
       if su['total'] >= 3:  # "Came to 9 of 10 walks", only once there's a pattern
@@ -374,6 +407,8 @@ def get_walk(walk_id):
     for msg in app_tables.messages.search(tables.order_by('created', ascending=True), walk=w):
       messages.append({'id': rid(msg), 'body': msg['body'], 'created': msg['created'],
                        'user': user_card(msg['user']), 'mine': msg['user'] == u})
+  if my_status == 'card':  # a friend card never shows who is going
+    groups['going'] = [c for c in groups['going'] if c['role'] == 'host']
   summary = walk_summary(w, u, with_score=not is_host)
   summary.update({
     'description': w['description'] or '', 'meeting_note': w['meeting_note'] if insider else '',
@@ -384,9 +419,11 @@ def get_walk(walk_id):
     'is_host': is_host, 'is_admin': bool(u['is_admin']),
     'my_confirmed': my_confirmed,
     'confirm_needed': (my_status == 'going' and not is_host and upcoming and not my_confirmed
-                       and start is not None and start - now() <= CONFIRM_WINDOW),
+                       and api_day.confirm_due(w, my)),
     'crew_confirmed': {'confirmed': confirmed, 'walkers': walkers} if hostish else None,
     'edition': edition_of(w),
+    'promise': col(w, 'promise') or {}, 'wear': col(w, 'wear') or '', 'remind_h': api_day.hours(w),
+    'day': api_day.day_dict(w, u, my, is_host),
     'friends_with_host': are_friends(u, w['host']) if w['host'] is not None and not is_host else False,
     'my_reviews': [rid(r['place']) for r in app_tables.reviews.search(user=u, walk=w) if r['place'] is not None],
   })
@@ -416,6 +453,7 @@ def my_walks():
       elif st == 'going':
         s = walk_summary(w, u)
         s['confirmed'] = bool(col(m, 'confirmed_at'))
+        s['confirm_due'] = not s['confirmed'] and api_day.confirm_due(w, m)
         res['upcoming'].append(s)
       elif st == 'invited':
         res['invites'].append(walk_summary(w, u))
@@ -455,6 +493,7 @@ def discover_walks(u, limit=30):
 # ---------------------------------------------------------------- membership actions
 
 @anvil.server.callable(require_user=True)
+@tables.in_transaction
 def join_walk(walk_id, message=None):
   u = current_user()
   _require_pledge(u)
@@ -467,21 +506,22 @@ def join_walk(walk_id, message=None):
   if m and m['status'] == 'going':
     return 'going'
   invited = bool(m and m['status'] == 'invited')
-  if w['visibility'] != 'public' and not invited and not are_friends(u, w['host']):
+  by_card = bool(m and m['status'] == 'card')  # opened a friend card: may ask, the host still decides
+  if w['visibility'] != 'public' and not invited and not by_card and not are_friends(u, w['host']):
     raise Exception("This walk is friends-only. Ask the host for an invite.")
   if going_count(w) >= (w['max_walkers'] or 8):
     status = 'waitlist'
-  elif invited or not w['approval_required']:
+  elif invited or (not w['approval_required'] and not by_card):
     status = 'going'
   else:
     status = 'requested'
   _set_member(w, u, status, message=(message or '')[:280] or None)
   host = w['host']
   if status == 'requested':
-    notify(host, 'request', f"{u['display_name']} wants to join “{w['title']}”.", link='walk/' + rid(w),
+    notify(host, 'request', f"{public_name(u)} wants to join “{w['title']}”.", link='walk/' + rid(w),
            walk=w, from_user=u, email_subject="Someone wants to join your walk 👋")
   elif status == 'going':
-    notify(host, 'join', f"{u['display_name']} is coming on “{w['title']}” 🎉", link='walk/' + rid(w),
+    notify(host, 'join', f"{public_name(u)} is coming on “{w['title']}” 🎉", link='walk/' + rid(w),
            walk=w, from_user=u)
   return status
 
@@ -520,7 +560,7 @@ def host_decide(walk_id, user_id, accept):
   if accept:
     status = 'going' if going_count(w) < (w['max_walkers'] or 8) else 'waitlist'
     m.update(status=status, updated=now())
-    notify(target, 'accepted', f"You're in! {u['display_name']} accepted you on “{w['title']}”."
+    notify(target, 'accepted', f"You're in! {public_name(u)} accepted you on “{w['title']}”."
            if status == 'going' else f"“{w['title']}” is full, you're first in line on the waitlist.",
            link='walk/' + rid(w), walk=w, from_user=u, email_subject="You're in! 🥾")
     return status
@@ -536,15 +576,18 @@ def _leave(w, u, why="can't make"):
     return True
   was_going = m['status'] == 'going'
   m.update(status='left', updated=now())
-  set_col(m, 'confirmed_at', None)
+  for k in ('confirmed_at', 'join_spot', 'leave_spot'):
+    set_col(m, k, None)
+  api_day.drop_orders(w, u)
   if was_going:
-    notify(w['host'], 'left', f"{u['display_name']} {why} “{w['title']}” any more.", link='walk/' + rid(w),
+    notify(w['host'], 'left', f"{public_name(u)} {why} “{w['title']}” any more.", link='walk/' + rid(w),
            walk=w, from_user=u)
     _promote_waitlist(w)  # the first person waiting gets the spot (and a notification + email)
   return True
 
 
 @anvil.server.callable(require_user=True)
+@tables.in_transaction
 def leave_walk(walk_id):
   u = current_user()
   w = _get_walk(walk_id)
@@ -554,6 +597,7 @@ def leave_walk(walk_id):
 
 
 @anvil.server.callable(require_user=True)
+@tables.in_transaction
 def confirm_spot(walk_id, coming):
   """The "Still in?" check before a walk. coming=True: I'll be there (the host sees ✓ next to my name).
   coming=False: free my spot now, so the first person on the waitlist gets it."""
@@ -618,17 +662,17 @@ def invite_by_email(walk_id, email, tz=None):
   food = len([s for s in planned_stops(w) if s['kind'] in ('cafe', 'food', 'treat')])
   try:
     anvil.email.send(
-      to=email, from_name="CityCrossers", subject=f"{u['display_name']} invited you on a long walk 🥐",
+      to=email, from_name="CityCrossers", subject=f"{public_name(u)} invited you on a long walk 🥐",
       html=(f"<div style='font-family:sans-serif;font-size:16px;line-height:1.55;color:#1E2A28'>"
             f"<h2 style='margin:0 0 8px'>{_e(w['title'])}</h2>"
-            f"<p><b>{_e(u['display_name'])}</b> is going on a long walk on <b>{_e(when)}</b>, about "
+            f"<p><b>{_e(public_name(u))}</b> is going on a long walk on <b>{_e(when)}</b>, about "
             f"{w['distance_km'] or '?'} km with {food} food stop{'s' if food != 1 else ''} along the way, and wants "
             f"you to come.</p>"
             f"<p><a href='{url}' style='background:#17A673;color:#fff;padding:12px 20px;border-radius:999px;"
             f"text-decoration:none;font-weight:bold'>See the walk &amp; join</a></p>"
             f"<p style='color:#777;font-size:13px'>The link shows the route and stops, no account needed. "
             f"CityCrossers is a walking club for long city walks with breaks and food stops. You got this because "
-            f"{_e(u['display_name'])} typed your address; we don't keep it or email you again unless you join.</p></div>"))
+            f"{_e(public_name(u))} typed your address; we don't keep it or email you again unless you join.</p></div>"))
   except Exception as e:
     print("invite email failed", e)
     raise Exception("Couldn't send the email right now. Share the walk's link instead: " + url)
@@ -671,7 +715,7 @@ def propose_stop(walk_id, stop):
                                note=(stop.get('note') or '')[:200], status='proposed', proposed_by=u,
                                votes=[u.get_id()], created=now())
   if w['host'] != u:
-    notify(w['host'], 'stop', f"{u['display_name']} suggested a stop at {s['name']} for “{w['title']}”.",
+    notify(w['host'], 'stop', f"{public_name(u)} suggested a stop at {s['name']} for “{w['title']}”.",
            link='walk/' + rid(w), walk=w, from_user=u)
   return rid(s)
 
@@ -752,6 +796,7 @@ def post_message(walk_id, body):
 # ---------------------------------------------------------------- lifecycle
 
 @anvil.server.callable(require_user=True)
+@tables.in_transaction
 def complete_walk(walk_id, absent_ids=None):
   """The host's roll call: everyone going gets points, km and new faces, except the walkers in absent_ids (user ids
   the host unticked): they become no_show (no points, not counted as met) and get a kind in-app note, no email.
@@ -763,7 +808,9 @@ def complete_walk(walk_id, absent_ids=None):
     raise Exception("This walk is already wrapped up.")
   if w['start'] and aware(w['start']) > now():
     raise Exception("You can mark the walk complete once it has started.")
-  km = w['distance_km'] or 0
+  full_km = w['distance_km'] or 0
+  plan = planned_stops(w)
+  walked = {}
   absent = set(str(x) for x in (absent_ids or []) if x)
   going = []
   for m in app_tables.walk_members.search(walk=w, status='going'):
@@ -776,10 +823,14 @@ def complete_walk(walk_id, absent_ids=None):
                             f"If that's not right, send the host a message.", link='walk/' + rid(w), walk=w)
     else:
       going.append(who)
+      part = part_of_route(plan, m)
+      walked[who.get_id()] = full_km if len(part) == len(plan) else route_stats(
+        [{'lat': s['lat'], 'lng': s['lng'], 'kind': s['kind']} for s in part], w['pace'])[0]
   ids = set(x.get_id() for x in going)
   for walker in going:
     prev = co_walker_ids(walker, exclude_walk=w)
     new_faces = len((ids - {walker.get_id()}) - prev)
+    km = walked[walker.get_id()]  # someone who joined partway gets the part they walked
     pts = 15 + int(round(2 * km))
     award(walker, pts, f"Walked “{w['title']}” ({km} km)")
     if new_faces:
@@ -791,6 +842,8 @@ def complete_walk(walk_id, absent_ids=None):
     notify(walker, 'complete', f"🏁 “{w['title']}” is in the books! Rate your stops and endorse your crew.",
            link='walk/' + rid(w), walk=w)
   w.update(status='completed', completed_at=now())
+  set_col(w, 'live', None)  # the host's position is gone the moment the walk ends
+  set_col(w, 'album_until', now() + timedelta(days=api_media.ALBUM_DAYS))
   return True
 
 
@@ -799,10 +852,17 @@ def cancel_walk(walk_id):
   u = current_user()
   w = _get_walk(walk_id)
   _require_host(w, u)
+  if w['status'] not in ACTIVE:
+    raise Exception("This walk is already wrapped up.")
+  return call_off(w, u)
+
+
+def call_off(w, u, note=''):
   w.update(status='cancelled', updated=now())
+  set_col(w, 'live', None)
   for m in app_tables.walk_members.search(walk=w):
     if m['user'] is not None and m['user'] != u and m['status'] in ('going', 'invited', 'requested', 'waitlist'):
-      notify(m['user'], 'cancelled', f"“{w['title']}” was cancelled by the host.", link='discover', walk=w,
+      notify(m['user'], 'cancelled', f"“{w['title']}” was cancelled by the host." + (f" {note}" if note else ''), link='discover', walk=w,
              email_subject="A walk you joined was cancelled")
   return True
 
@@ -815,16 +875,15 @@ def home_feed():
   seed.ensure_seeded()
   from .api_social import suggestions, pending_counts
   mine = my_walks()
-  soon = now() + CONFIRM_WINDOW
   return {
     'deck': discover_walks(u),
     'upcoming': (mine['hosting'] + mine['upcoming'])[:6],
     'invites': mine['invites'],
     'suggestions': suggestions(u, 8),
     'counts': pending_counts(u),
-    # "Still in?": walks I'm going on (not hosting) that start within 48 hours and I haven't confirmed yet
+    # "Still in?": walks I'm going on (not hosting) that start soon (the host picks when) or were moved, and I haven't confirmed
     'to_confirm': [s for s in mine['upcoming']
-                   if not s.get('confirmed') and s['start'] is not None and now() < s['start'] <= soon],
+                   if s.get('confirm_due')],
   }
 
 

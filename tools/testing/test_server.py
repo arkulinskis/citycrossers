@@ -132,6 +132,115 @@ assert isinstance(call("get_notifications"), list)
 assert isinstance(call("poll_counts"), dict)
 assert call("cancel_walk", wid) is True
 
+# ---------------------------------------------------------------------------------- the day of the walk
+import re  # noqa: E402
+import anvil  # noqa: E402
+D, X, H, CT, CD = M["api_day"], M["api_media"], M["api_host"], M["api_city"], M["api_cards"]
+cleo, dan, eve, stranger, asker = [person(n + "@example.com", n.title() + " Walks", safety_pledge=now) for n in
+                                   ("cleo", "dan", "eve", "stranger", "asker")]
+ghost = person("jo.hidden@example.com", "Jo Hidden", safety_pledge=now)   # a name an older version built from the address
+assert M["common"].user_card(ghost)["name"] == "Walker" and M["common"].user_card(ana)["name"] == "Ana W."
+soon = now + dt.timedelta(minutes=30)
+as_user(ana)
+plan = {"title": "Privacy Walk", "start": now + dt.timedelta(days=3), "pace": "steady", "max_walkers": 4, "visibility": "public",
+        "approval_required": False, "meeting_note": "SECRET SPOT", "stops": stops, "promise": {"stairs": "few", "toilets": "??"},
+        "wear": "Boots", "remind_h": 72, "remind_text": "Bring a mug"}
+wid = call("create_walk", plan)
+W = M["common"].by_id(T.walks, wid)
+for p in (ben, cleo, dan):
+    as_user(p); assert call("join_walk", wid) == "going"
+as_user(eve); assert call("join_walk", wid) == "waitlist"
+as_user(ben); g = call("get_walk", wid)
+assert g["promise"] == {"stairs": "few"} and g["confirm_needed"], "72 h reminder"
+as_user(None)
+pub = call("public_walk", wid)
+assert pub["promise"] == {"stairs": "few"} and "SECRET" not in repr(pub) and "Ben" not in repr(pub) and "walk-media" not in repr(pub)
+as_user(ben)
+for bad in (("weather_call", wid, "go"), ("remind_now", wid), ("walk_progress", wid, None), ("toolkit_save", wid, {}), ("share_position", wid, 1, 1)):
+    assert fails(*bad), bad
+token = call("make_card", wid)["token"]
+as_user(ana)
+assert call("remind_now", wid) == 3 and fails("remind_now", wid)
+assert call("weather_call", wid, "move", now + dt.timedelta(days=6), "Storm") == "move"
+as_user(cleo); assert call("get_walk", wid)["confirm_needed"], "moved: asked again although it is 6 days away"
+assert call("confirm_spot", wid, False) == "left"
+as_user(eve); assert call("get_walk", wid)["my_status"] == "going", "the waitlist moves up"
+as_user(None)
+card = call("card_walk", token)
+assert card["call"]["do"] == "move" and "SECRET" not in repr(card) and "Ben" not in repr(card) and call("card_walk", "x" * 24) is None
+assert "Privacy Walk" in M["walk_pages"].render("", token=token) and "SECRET" not in M["walk_pages"].render("", token=token)
+# on the road
+W["start"] = now - dt.timedelta(minutes=10)
+as_user(ana)
+spots = call("get_walk", wid)["day"]["spots"]
+assert call("walk_progress", wid, spots[1])["progress"]["spot"] == spots[1]
+assert call("share_position", wid, 51.5, -0.1) is True
+call("add_note", wid, spots[1], "Story", "Once upon a time", anvil.BlobMedia("audio/webm;codecs=opus", b"x" * 500), 4)
+as_user(ben)
+live = call("walk_live", wid)["day"]
+assert live["live"]["lat"] == 51.5 and live["notes"][0]["url"] and "home" not in live
+voice = live["notes"][0]["url"].rsplit("/", 1)[1]
+assert X.walk_media(voice).status == 200
+call("order_item", wid, spots[1], "Flat white"); r = call("group_order", wid, spots[1])
+assert r["mine"] == "Flat white" and r["lines"] == [] and fails("order_item", wid, spots[0], "x")
+call("home_safe", wid)
+for p in (stranger, cleo):   # never joined; left
+    as_user(p)
+    d = call("get_walk", wid)
+    assert not d["day"]["inside"] and d["meeting_note"] == "" and "progress" not in d["day"] and "notes" not in d["day"]
+    for bad in (("walk_live", wid), ("group_order", wid, spots[1]), ("home_safe", wid), ("walk_album", wid), ("leave_early", wid), ("make_card", wid)):
+        assert fails(*bad), bad
+as_user(eve); call("set_partway", wid, None, spots[1]); call("leave_early", wid)
+as_user(ana)
+d = call("get_walk", wid)["day"]
+assert [x["safe"] for x in d["home"]].count(True) == 1 and call("group_order", wid, spots[1])["lines"][0]["item"] == "Flat white"
+assert call("ask_home", wid) == 2 and fails("ask_home", wid)
+call("complete_walk", wid, [rid(dan)])
+assert W["live"] is None
+# the album: only people the roll call says came, no place data left in the file
+jpg = b"\xff\xd8" + b"\xff\xe1\x00\x0cExif\x00\x00GPS!" + b"\xff\xdb\x00\x43" + b"\x01" * 65 + b"\xff\xda" + b"\x02" * 300 + b"\xff\xd9"
+as_user(ben)
+assert call("add_photo", wid, anvil.BlobMedia("image/jpeg", jpg), "Us") is True and fails("add_photo", wid, anvil.BlobMedia("image/png", b"y" * 400))
+al = call("walk_album", wid)
+name = al["photos"][0]["url"].rsplit("/", 1)[1]
+res = X.walk_media(name)
+assert res.status == 200 and b"GPS!" not in res.body.get_bytes()
+assert X.walk_media(name[:-1] + ("0" if name[-1] != "0" else "1")).status == 404, "a changed signature"
+assert X.walk_media(name.replace(rid(ben), rid(dan))).status == 404, "somebody else's name in the link"
+as_user(dan); assert fails("walk_album", wid) and fails("add_photo", wid, anvil.BlobMedia("image/jpeg", jpg))
+m = M["common"].membership(W, ben); m["status"] = "no_show"
+assert X.walk_media(name).status == 404, "checked again on every request"
+m["status"] = "going"
+as_user(ben); call("promise_kept", wid, "yes")
+as_user(eve); call("promise_kept", wid, "no")
+as_user(ana); k = call("get_walk", wid)["day"]["kept"]
+assert k == {"n": 2, "min": 3}, "two answers would show who said what"
+as_user(eve); call("take_down_photo", al["photos"][0]["id"]); assert X.walk_media(name).status == 404
+as_user(None); assert call("card_walk", token) is None, "a card ends with the walk"
+# city map: my own part only; GPX files as squares
+as_user(ben); full = call("city_map")
+as_user(eve); part = call("city_map")
+assert 0 < len(part["mine"]) < len(full["mine"]) and len(full["club"]) >= len(full["mine"])
+for i in range(5):
+    call("add_track", "Run", ["65500:43500"], 3)
+assert fails("add_track", "Run", ["1:x"]) and call("add_track", "Six", ["1:1"], 1) == 1, "no limit while payments are off"
+# templates + a friends-only card
+as_user(ana)
+tid = call("template_save", wid, "Sunday")
+wid2 = call("template_post", tid, now + dt.timedelta(days=7), None, True)
+g = call("get_walk", wid2)
+assert len(g["day"]["notes"]) == 1 and g["meeting_note"] == "SECRET SPOT" and len(g["members"]["invited"]) == 2
+call("set_visibility", wid2, "friends"); tok2 = call("make_card", wid2)["token"]
+as_user(asker)
+assert fails("get_walk", wid2) and fails("join_walk", wid2)
+assert call("open_card", tok2) == wid2
+g = call("get_walk", wid2)
+assert g["meeting_note"] == "" and [c["role"] for c in g["members"]["going"]] == ["host"] and call("join_walk", wid2) == "requested"
+assert call("get_walk", wid2)["meeting_note"] == "" and fails("walk_live", wid2) and fails("template_delete", tid)
+as_user(ana)
+assert call("toolkit_save", wid2, {"max_walkers": 9, "wear": "Hat"})["max_walkers"] == 9 and fails("toolkit_save", wid2, {"max_walkers": 0})
+assert call("weather_call", wid2, "cancel", None, "Ice") == "cancel"
+
 # ---------------------------------------------------------------------------------- admin
 as_user(admin)
 ov = call("admin_overview")

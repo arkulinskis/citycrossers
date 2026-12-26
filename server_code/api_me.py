@@ -6,7 +6,7 @@ import anvil.tables as tables
 import anvil.tables.query as q
 from anvil.tables import app_tables
 
-from .common import (current_user, rid, by_id, now, aware, user_card, award, notify, level_info,
+from .common import (current_user, rid, by_id, now, aware, user_card, set_col, name_hidden, award, notify, level_info,
                      short_code, PLACE_KINDS, PACES)
 from .serial import place_dict, active_discounts, discount_dict, walk_summary
 
@@ -16,7 +16,7 @@ PROFILE_FIELDS = ['display_name', 'headline', 'bio', 'city', 'pace', 'distance_p
 
 
 def _completeness(u):
-  checks = [bool(u['display_name']), bool(u['headline']), bool(u['bio']), bool(u['city']),
+  checks = [not name_hidden(u), bool(u['headline']), bool(u['bio']), bool(u['city']),
             u['avatar'] is not None, len(u['interests'] or []) >= 3, bool(u['emergency_contact']),
             bool(u['snack_style'])]
   return int(round(100.0 * sum(checks) / len(checks))), checks
@@ -26,7 +26,7 @@ def me_dict(u):
   d = user_card(u)
   pct, checks = _completeness(u)
   d.update({
-    'email': u['email'], 'bio': u['bio'] or '', 'languages': u['languages'] or '',
+    'email': u['email'], 'name_hidden': name_hidden(u), 'bio': u['bio'] or '', 'languages': u['languages'] or '',
     'emergency_contact': u['emergency_contact'] or '', 'points': u['points'] or 0,
     'is_admin': bool(u['is_admin']), 'discoverable': u['discoverable'] is not False,
     'journal_public_default': bool(u['journal_public_default']),
@@ -71,6 +71,8 @@ def update_me(data):
   if 'display_name' in ch and len(ch['display_name']) < 2:
     raise Exception("Your name needs at least 2 characters.")
   u.update(**ch)
+  if 'display_name' in ch:
+    set_col(u, 'name_typed', True)
   msg = None
   pct, _ = _completeness(u)
   if pct == 100 and not u['profile_bonus']:

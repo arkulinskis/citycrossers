@@ -5,7 +5,7 @@ import anvil.tables.query as q
 from anvil.tables import app_tables
 
 from .common import (current_user, rid, by_id, now, aware, user_card, notify, award, are_friends,
-                     friendship_between, friends_of, co_walker_ids, match_score, show_up, ENDORSE_SKILLS)
+                     friendship_between, public_name, friends_of, co_walker_ids, match_score, show_up, ENDORSE_SKILLS)
 from .serial import walk_summary
 
 
@@ -93,6 +93,8 @@ def search_people(text):
         continue
       seen.add(other.get_id())
       c = user_card(other)
+      if col == 'display_name' and c['name'] != other['display_name'].strip():
+        continue  # a name built from an email address is never searchable
       c['relationship'] = _relationship(u, other)
       c['match'] = match_score(u, other=other)
       out.append(c)
@@ -113,13 +115,13 @@ def send_friend_request(user_id):
       return 'friends'
     if f['addressee'] == u:  # they already asked us, so accept
       f.update(status='accepted', responded=now())
-      notify(other, 'friend', f"{u['display_name']} accepted your connection. Time to plan a walk!",
+      notify(other, 'friend', f"{public_name(u)} accepted your connection. Time to plan a walk!",
              link='u/' + rid(u), from_user=u)
       return 'friends'
     return 'pending_out'
   app_tables.friendships.add_row(requester=u, addressee=other, status='pending', created=now())
-  notify(other, 'friend_request', f"{u['display_name']} wants to connect and walk together.",
-         link='people', from_user=u, email_subject=f"{u['display_name']} wants to walk with you 👋")
+  notify(other, 'friend_request', f"{public_name(u)} wants to connect and walk together.",
+         link='people', from_user=u, email_subject=f"{public_name(u)} wants to walk with you 👋")
   return 'pending_out'
 
 
@@ -132,7 +134,7 @@ def respond_friend_request(user_id, accept):
     raise Exception("That request isn't open any more.")
   if accept:
     f.update(status='accepted', responded=now())
-    notify(other, 'friend', f"{u['display_name']} accepted your connection. Time to plan a walk!",
+    notify(other, 'friend', f"{public_name(u)} accepted your connection. Time to plan a walk!",
            link='u/' + rid(u), from_user=u)
     return 'friends'
   f.delete()
@@ -255,7 +257,7 @@ def endorse(user_id, skill):
     return False
   app_tables.endorsements.add_row(from_user=u, to_user=other, skill=skill, created=now())
   award(other, 3, f"Endorsed as {skill}")
-  notify(other, 'endorse', f"{u['display_name']} endorsed you as {skill} (+3 pts)", link='u/' + rid(other),
+  notify(other, 'endorse', f"{public_name(u)} endorsed you as {skill} (+3 pts)", link='u/' + rid(other),
          from_user=u)
   return True
 
