@@ -21,7 +21,7 @@ class WeatherCall(WeatherCallTemplate):
         self.walk, self.pick = walk or {}, "go"
         f = forecast if isinstance(forecast, dict) else None
         sky = "Forecast: %s, %s°C%s." % (f["label"].lower(), round(f["temp"]), ", %s%% chance of rain" % f["rain"] if f.get("rain") is not None else "") \
-            if f else "There's no forecast for that time yet."
+            if f else "No forecast can be shown right now."
         state.text(self.dom_nodes["sub"], "“%s”, %s. %s You decide." % (self.walk.get("title"), ui.fmt_when(self.walk.get("start")), sky))
         d = ui.local(self.walk.get("start"))
         self.when_picker.date = d.replace(tzinfo=None) if d else None
@@ -52,7 +52,7 @@ class WeatherCall(WeatherCallTemplate):
         done()
         if res is state.FAIL:
             return
-        state.toast({"go": "Everyone knows it's on ☀️", "move": "Moved, and everyone is asked again 🕘", "cancel": "Cancelled, and everyone knows."}[self.pick])
+        state.toast({"go": "It's on ☀️ Everyone sees it in the app", "move": "Moved, and everyone is asked again 🕘", "cancel": "Cancelled. Everyone sees it in the app."}[self.pick])
         self.raise_event("x-close-alert", value=self.pick)
 
     @handle("close_button", "click")

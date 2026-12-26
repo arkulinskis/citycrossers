@@ -189,7 +189,7 @@
     fill.position.set(-4, 5, 9); sun.castShadow = true; sun.shadow.mapSize.set(ctx.small ? 1024 : 2048, ctx.small ? 1024 : 2048);
     var sc = sun.shadow.camera; sc.left = -8.6; sc.right = 8.6; sc.top = 6; sc.bottom = -6; sc.far = 40; sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; sun.shadow.radius = 4;
     scene.add(hemi, sun, sun.target, fill);
-    var SKY = [['#ffe9cf', '#fff8ea', '#ffd9a8', 2.1, 1.0], ['#d9f1ff', '#fff8ea', '#fff6e6', 2.25, 1.05], ['#ffd2ae', '#ffeedd', '#ff9d5c', 1.9, .82], ['#5c6399', '#f0b49c', '#93a0ea', .95, .74]], ca = new T.Color(), cb = new T.Color();
+    var SKY = [['#ffe3bd', '#fff8ea', '#ffd9a8', 2.1, 1.0], ['#bfe8ff', '#f3fbff', '#fff6e6', 2.25, 1.05], ['#ffd2ae', '#ffeedd', '#ff9d5c', 1.9, .82], ['#5c6399', '#f0b49c', '#93a0ea', .95, .74]], ca = new T.Color(), cb = new T.Color();
     var AT = [0, .4, .78, 1];
     function sky(t) {
       var k = 0; while (k < 2 && t > AT[k + 1]) k++;
@@ -240,7 +240,7 @@
     return {
       frame: function (time, dt) { paint(dt, time); },
       resize: function (w, h) {
-        var a = w / h, c = ctx.camera, half = Math.tan(c.fov * Math.PI / 360), need = Math.max(W * .53 / (half * a), (quiet ? 3.55 : 3.75) / half);
+        var a = w / h, c = ctx.camera, half = Math.tan(c.fov * Math.PI / 360), need = Math.max(W * (quiet ? .6 : .56) / (half * a), (quiet ? 3.75 : 4.05) / half);
         var up = quiet ? .72 : .66; c.position.set(0, need * up, need * Math.sqrt(1 - up * up) + .3); c.lookAt(0, quiet ? 0 : .15, .1); c.updateProjectionMatrix();
       },
       dispose: function () { el.removeEventListener('pointerdown', down); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); el.ccn = null; }

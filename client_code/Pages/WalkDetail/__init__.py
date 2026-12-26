@@ -431,7 +431,8 @@ class WalkDetail(WalkDetailTemplate):
         elif f is None:
             note = 'Checking the skies…'
         elif f is False:
-            note = "Forecast appears about two weeks before the walk. Pack layers regardless, it's a long day out."
+            note = ("Forecast appears about two weeks before the walk. Pack layers regardless, it's a long day out."
+                    if ui.days_until(w['start']) > 14 else "The forecast can't be reached right now. Look at the sky, and pack layers.")
         else:
             note = ''
         state.text(d['wx_note'], note)

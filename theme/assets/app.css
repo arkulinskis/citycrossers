@@ -1119,8 +1119,10 @@ a.cc-walk-card:hover { color: inherit; }
 
 /* ==== New Dawn: the city, the day of the walk, the toolkit (every class starts with ccw-) ==== */
 .ccw-hero { border-top: 1px solid var(--line); padding: 34px 0 30px; }
-.ccw-hero-top { align-items: end; display: grid; gap: 20px 56px; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); }
-.ccw-hero h1 { font-size: clamp(2.3rem, 4.6vw, 3.9rem); letter-spacing: -.04em; line-height: 1; margin: 0; }
+.ccw-hero-top { align-items: end; display: grid; gap: 20px 56px; grid-template-columns: auto minmax(280px, 1fr); }
+.ccw-hero h1 .ln { display: block; }
+@media (min-width: 801px) { .ccw-hero h1 .ln { white-space: nowrap; } }
+.ccw-hero h1 { font-size: clamp(2.2rem, 4.3vw, 3.7rem); letter-spacing: -.04em; line-height: 1; margin: 0; }
 .ccw-hero h1 .snack { color: #C9470F; }
 .ccw-hero-side p { color: var(--ink-2); font-size: 1.12rem; margin: 0 0 16px; max-width: 34em; }
 .ccw-ctas { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -1199,3 +1201,23 @@ label.cc-field { display: block; }
   .ccw-acts { width: 100%; } .ccw-tpl { flex-wrap: wrap; } .ccw-tpl .cc-grow { flex-basis: 100%; } .ccw-road { padding: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .ccw-dot { animation: none; } }
+.ccw-near { align-items: center; display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: center; margin-top: 10px; }
+.ccw-drag input { appearance: none; -webkit-appearance: none; background: transparent; margin: 0; }
+.ccw-drag input::-webkit-slider-runnable-track { background: var(--line-2); border-radius: 9px; height: 8px; }
+.ccw-drag input::-moz-range-track { background: var(--line-2); border-radius: 9px; height: 8px; }
+.ccw-drag input::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; background: var(--orange-d); border: 3px solid #fff; border-radius: 50%; box-shadow: 0 1px 4px rgba(30, 40, 35, .35); height: 28px; margin-top: -10px; width: 28px; }
+.ccw-drag input::-moz-range-thumb { background: var(--orange-d); border: 3px solid #fff; border-radius: 50%; box-shadow: 0 1px 4px rgba(30, 40, 35, .35); height: 22px; width: 22px; }
+.ccw-calls { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cc-vibe.grad-night, .cc-vibe.grad-night b { color: #fff; }
+@media (max-width: 800px) {
+  .ccw-calls .cc-option { padding: 12px 10px; }
+  .ccw-tabs { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; } .ccw-tabs button { flex: 0 0 auto; padding-left: 11px; padding-right: 11px; }
+  .ccw-acts .anvil-role-cc-btn > button { padding-left: 14px; padding-right: 14px; }
+}
+@media (max-width: 900px) {
+  .ccw-plan { display: flex; flex-direction: column; } .ccw-plan > .cc-stack { display: contents; }
+  .ccw-plan > .cc-stack:first-child > :nth-child(n+3) { order: 2; } .ccw-plan > .cc-stack:last-child > * { order: 1; }
+}
+@media (max-width: 860px) { .cc-header { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg); } }
+.lifetime-offer .ui-stack { display: grid; gap: 10px; } .lifetime-offer .anvil-role-stat-num { font: 800 40px/1 var(--font-h); letter-spacing: -.03em; }
+.lifetime-offer .anvil-role-fine-print { color: var(--ink-2); font-size: 15px; } .lifetime-offer .ui-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }

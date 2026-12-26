@@ -44,7 +44,7 @@ class CityMap(CityMapTemplate):
         self.who_panel.items = [{"key": k, "label": label, "on": k == self.who} for k, label in
                                 (("both", "Me and the club"), ("mine", "Only me"), ("club", "Only the club"))]
         lock = lifetime.badge()
-        self.skins_panel.items = [{"key": k, "label": label + (" · " + lock if lock and k != "leaf" else ""), "on": k == self.skin} for k, label in SKINS]
+        self.skins_panel.items = [{"key": k, "label": label + (" 🔒" if lock and k != "leaf" else ""), "on": k == self.skin} for k, label in SKINS]
         fit = not self.fitted and bool(c["mine"] or c["club"])
         spec = json.dumps({"mine": c["mine"] if self.who != "club" else [], "club": c["club"] if self.who != "mine" else [], "skin": self.skin, "fit": fit})
         self.fitted = self.fitted or fit

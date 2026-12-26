@@ -43,7 +43,7 @@ server_code/ unchanged from the classic app: api_walks, api_social, api_me, api_
 theme/assets app.css (old theme.css + design kit + role layer), theme.css (spinner only), app-kit.js, cc.js (swipe, confetti, copy, Watch video)
 ```
 
-Addresses: `#landing #discover #map #plan #plan/from/<place> #plan/again/<id> #edit/<id> #walk/<id> #walks[/tab] #people #u/<id> #me #me/edit #welcome #journey #perks #admin #safety #notifications`.
+Addresses: `#landing #discover #map #plan #plan/from/<place> #plan/again/<id> #edit/<id> #walk/<id> #walks[/tab] #people #u/<id> #me #me/edit #welcome #journey #perks #admin #safety #notifications #toolkit #city #card/<token>`.
 Visitors on `#walk/<id>` get Pages/WalkPublic (the public walk page); members get WalkDetail. Shared links are `/w/<id>`
 (server_code/walk_pages.py, an `anvil.server.route`): link-card tags + JSON-LD Event, then `location.replace('/#walk/<id>')`.
 
@@ -75,6 +75,22 @@ Visitors on `#walk/<id>` get Pages/WalkPublic (the public walk page); members ge
   slipped into the past forward by whole weeks, so Discover and the map never look empty. Real walks are never moved.
 - Newer columns are read with `common.col(row, name)` and written with `set_col` (guarded) so the app keeps working
   until the user accepts the Schema Mismatch.
+
+## Features added 2026-12-26 (New Dawn)
+
+- **Walk page by moment:** Components/DayPanel draws `walk["day"]` (api_day.py; phases before, road, after, cancelled) and
+  polls `walk_live` every 30 s on the road. WalkDetail keeps at most three actions, the rest under More, in tabs.
+- **Who sees what is decided on the server only.** Live progress, position, notes and orders: host and going. Pictures:
+  `api_media.came(w, u)` (roll call), checked again on every request of `/walk-media/`, with signed addresses that end.
+  Public page and friend card (`/b/<token>`, `#card/<token>`): never the meeting note, the crew or live progress.
+- **The host's position** is one point in the walk's row, overwritten, gone when they stop or after 10 minutes. No trail.
+- **Home safe** is a tick for the host. The app alerts nobody by itself; keep saying so wherever it shows.
+- **No background job:** reminders and erasing (`api_media.sweep`) happen at the next visit; the calendar file has the alarms.
+- **3D city:** `cc-nd.js` (`CCN.mount(el, opt)`, `CCN.step(el, i)`): Landing hero and the quiet walk page header.
+- **Price:** lifetime_config.py. Templates and GPX counts are checked on the server; recap designs, map colours and the poster
+  only in the page. `LIFETIME_REQUIRED` from the server opens the offer (state.call). Never lock safety, pace, joining, weather.
+- **Screenshots of member pages:** `tools/ui/seed.js` signs up a host, hosts a walk and puts it on the road.
+- `common.local_start` converts to UTC before adding the walk's offset (it counted the offset twice before).
 
 ## How things are done here
 

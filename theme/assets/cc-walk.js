@@ -95,6 +95,15 @@ window.ccw = (function () {
   }
   function arriveStop() { if (V) navigator.geolocation.clearWatch(V.id); V = null; }
 
+  // ---- nearest first: one look at the position, used in this page only and never sent
+  function here() {
+    return new Promise(function (ok, no) {
+      if (!navigator.geolocation) return no(fail("This browser can't give a position."));
+      navigator.geolocation.getCurrentPosition(function (p) { ok([p.coords.latitude, p.coords.longitude]); },
+        function (e) { no(fail(e.code === 1 ? 'Location is blocked for this page. Allow it in the browser to use this.' : "Your position can't be found right now.")); }, { maximumAge: 300000, timeout: 15000 });
+    });
+  }
+
   // ---- squares
   function cell(la, lo) { var n = Math.pow(2, ZOOM), r = la * Math.PI / 180; return Math.floor((lo + 180) / 360 * n) + ':' + Math.floor((1 - Math.asinh(Math.tan(r)) / Math.PI) / 2 * n); }
   function corner(x, y) { var n = Math.pow(2, ZOOM); return [Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI, x / n * 360 - 180]; }
@@ -198,5 +207,5 @@ window.ccw = (function () {
   function url(blob) { return URL.createObjectURL(blob); }
   function leave() { shareStop(); arriveStop(); stopPlay(); rec.cancel(); }
   window.addEventListener('pagehide', leave);
-  return { photo: photo, rec: rec, play: play, stopPlay: stopPlay, share: share, shareStop: shareStop, arrive: arrive, arriveStop: arriveStop, gpx: gpx, squares: squares, card: card, save: save, tap: tap, url: url, send: send, leave: leave };
+  return { photo: photo, rec: rec, play: play, stopPlay: stopPlay, share: share, shareStop: shareStop, arrive: arrive, arriveStop: arriveStop, gpx: gpx, squares: squares, here: here, card: card, save: save, tap: tap, url: url, send: send, leave: leave };
 })();

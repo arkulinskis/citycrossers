@@ -39,7 +39,7 @@ class WalkPublic(WalkPublicTemplate):
             return self.missing('📡', "We couldn't load this walk", "Check your connection and try again.", retry=True)
         if not res and self.token:
             return self.missing('👋', 'This card has stopped working',
-                                "A friend card works until the walk is over, or until the person who sent it switches it off. Other walks "
+                                "A friend card works until the walk is over or cancelled, or until the person who sent it switches it off. Other walks "
                                 "are waiting.")
         if not res:
             return self.missing('🔒', 'This walk is private, or no longer here',

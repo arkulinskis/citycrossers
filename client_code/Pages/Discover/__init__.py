@@ -27,6 +27,7 @@ class Discover(DiscoverTemplate):
             state.set_counts(data.get("counts") or {})
         self.deck = self.data["deck"]
         self._swipe_bound = False
+        self.near = False
         self.tabs_panel.add_event_handler("x-pick", self._tab)
         self.invites_panel.add_event_handler("x-invite", self._invite)
         self.people_panel.add_event_handler("x-person", self._person)
@@ -163,7 +164,8 @@ class Discover(DiscoverTemplate):
         state.text(d["when"], ui.fmt_when(w.get("start")))
         state.text(d["emo"], v[1])
         state.text(d["title"], w.get("title"))
-        state.text(d["f_dist"], "📏 " + ui.km(w.get("distance_km")))
+        away = w.get("away_km")
+        state.text(d["f_dist"], "📏 " + ui.km(w.get("distance_km")) + ("" if away is None else " · starts %s away" % ui.km(away)))
         state.text(d["f_dur"], "⏱️ " + ui.fmt_dur(w.get("duration_min")))
         state.text(d["f_pace"], "%s %s" % (pace[0], pace[1]))
         state.text(d["f_food"], "🥐 %s food stops" % w.get("food_stops", 0))
@@ -175,6 +177,30 @@ class Discover(DiscoverTemplate):
         self.host.show(host, sub="%s %s · %s walks" % (hl.get("emoji", ""), hl.get("name", ""), host.get("walks_count", 0)), size=42)
         state.text(d["approval"], "🙋 Host approves requests" if w.get("approval_required") else "⚡ Instant join")
         state.text(d["hint"], "Drag the card, or use the buttons · %d walk%s in your deck" % (left, "s" if left != 1 else ""))
+
+    @handle("near_button", "click")
+    def near_button_click(self, **event_args):
+        """Sorts the cards still in the deck by how far away they start; a second tap goes back to the best match."""
+        rest = self.deck[self.idx:]
+        if self.near:
+            for w in rest:
+                w["away_km"] = None
+            rest.sort(key=lambda w: w["deck_order"])
+        else:
+            try:
+                p = window.ccw.here()
+            except Exception as e:
+                state.toast(state.clean_msg(e).replace("Error: ", ""), "error")
+                return
+            me = {"lat": p[0], "lng": p[1]}
+            for i, w in enumerate(rest):
+                w["deck_order"] = i
+                w["away_km"] = ui.haversine(me, w) if w.get("lat") is not None and w.get("lng") is not None else None
+            rest.sort(key=lambda w: 1e9 if w["away_km"] is None else w["away_km"])
+        self.near = not self.near
+        self.deck = self.deck[:self.idx] + rest
+        self.near_button.text = "Best match first" if self.near else "Nearest first"
+        self.render_deck()
 
     @handle("", "show")
     def form_show(self, **event_args):

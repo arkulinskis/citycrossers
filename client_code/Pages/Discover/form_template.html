@@ -76,6 +76,8 @@
               <button type="button" class="cc-round big" title="I'm in!" aria-label="I'm in!" anvil:on-dom:click="self.join_click">💚</button>
             </div>
             <div class="cc-deck-hint" anvil:dom-node="hint"></div>
+            <div class="ccw-near"><anvil-component type="Button" name="near_button" prop:text="Nearest first" prop:role='["cc-btn", "ghost", "sm"]'></anvil-component>
+              <span class="small muted" anvil:dom-node="near_note" role="status">Your position stays on this device.</span></div>
           </div>
           <div class="cc-empty" anvil:name="deck_empty">
             <span class="big" aria-hidden="true">🎉</span><h3>You've seen every walk around</h3>
