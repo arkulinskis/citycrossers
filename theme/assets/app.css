@@ -1222,3 +1222,11 @@ label.cc-field { display: block; }
 .lifetime-offer .ui-stack { display: grid; gap: 10px; } .lifetime-offer .anvil-role-stat-num { font: 800 40px/1 var(--font-h); letter-spacing: -.03em; }
 .lifetime-offer .anvil-role-fine-print { color: var(--ink-2); font-size: 15px; } .lifetime-offer .ui-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
 @media (max-width: 700px) { .cc-walk-hero > .emo { font-size: 46px; right: 12px; top: 8px; } .cc-hero-pills { padding-right: 52px; } }
+.ccw-sheet > .ccw-sheet-side { align-self: start; }
+@media (max-width: 700px) {
+  .cc-hello { padding: 18px; } .cc-hello .cc-route-deco { display: none; }
+  .cc-stat-row { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; } .cc-stat-row .cc-stat { min-width: 0; padding: 10px 12px; }
+  .cc-tabs-row > .cc-tabs { flex-wrap: nowrap; } .cc-tabs-row > .cc-tabs button { padding-left: 11px; padding-right: 11px; white-space: nowrap; }
+  .cc-tabs-row > a.cc-btn { display: none; }
+  .cc-alert { flex-wrap: wrap; } .cc-alert > .cc-grow { flex: 1 1 calc(100% - 60px); }
+}
