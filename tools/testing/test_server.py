@@ -259,4 +259,22 @@ as_user(admin)
 call("admin_clear_demo")
 assert call("admin_overview")["stats"]["demo_rows"] == 0
 
+# two people saving at once: the helpers must let Anvil's TransactionConflict through, or one save is lost silently
+from anvil.tables import TransactionConflict  # noqa: E402
+_common = importlib.import_module("app.common")
+
+
+class _Busy:
+    def get_by_id(self, _): raise TransactionConflict()
+    def __getitem__(self, _): raise TransactionConflict()
+    def __setitem__(self, _, __): raise TransactionConflict()
+
+
+for _fn, _args in (("by_id", ("[1,2]",)), ("col", ("x",)), ("set_col", ("x", 1)), ("need_col", ("x", 1))):
+    try:
+        getattr(_common, _fn)(_Busy(), *_args)
+    except TransactionConflict:
+        continue
+    raise AssertionError(_fn + " swallows a TransactionConflict")
+
 print("ALL OK")

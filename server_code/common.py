@@ -11,7 +11,7 @@ import anvil.email
 import anvil.tz
 import anvil.tables as tables
 import anvil.tables.query as q
-from anvil.tables import app_tables
+from anvil.tables import TransactionConflict, app_tables
 from . import AdminAccess
 
 # Anyone signing up with one of these emails becomes an admin automatically.
@@ -73,6 +73,8 @@ def by_id(table, token):
     if '_' in token:
       return table.get_by_id('[' + token.replace('_', ',') + ']')
     return table.get_by_id(token)
+  except TransactionConflict:
+    raise   # two people saved at once: Anvil runs the whole call again
   except Exception:
     return None
 
@@ -88,6 +90,8 @@ def col(row, name, default=None):
     return default
   try:
     v = row[name]
+  except TransactionConflict:
+    raise   # two people saved at once: Anvil runs the whole call again
   except Exception:
     return default
   return default if v is None else v
@@ -98,6 +102,8 @@ def set_col(row, name, value):
   try:
     row[name] = value
     return True
+  except TransactionConflict:
+    raise   # two people saved at once: Anvil runs the whole call again
   except Exception as e:  # column not created yet (Schema Mismatch), or a real write error: keep it traceable
     print("set_col %s failed: %r" % (name, e))
     return False
@@ -107,6 +113,8 @@ def need_col(row, name, value):
   """Write a newer column the feature can't do without: a clear message instead of a silent loss."""
   try:
     row[name] = value
+  except TransactionConflict:
+    raise   # two people saved at once: Anvil runs the whole call again
   except Exception as e:
     print("need_col %s failed: %r" % (name, e))
     raise Exception("This part isn't switched on yet. Please try again later.")
